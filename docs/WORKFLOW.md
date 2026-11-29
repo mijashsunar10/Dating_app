@@ -52,30 +52,38 @@ All limits are enforced on the **server**, never only in the UI.
 | # | Phase | What it covers | Status |
 |---|---|---|---|
 | 0 | Website | Home, How it works, Stories, Safety, FAQ, Discover (demo data) | Done |
-| 1 | Login and database | Supabase setup, sign-up and login, saving profiles | Code done; needs a Supabase project (see Setup) |
-| 2 | Real profiles | Onboarding screens and photo upload; Discover shows real users | Not started |
-| 3 | Likes and matches | Saving swipes, match detection, Matches page | Not started |
-| 4 | Chat | Realtime messages between matched users | Not started |
-| 5 | Free/paid limits | Daily swipe limit, blurred list, 3-message cap (server-side) | Not started |
-| 6 | Payments | Premium page, Khalti and eSewa in test mode, server-side check, Premium turned on | Not started |
-| 7 | Coins | Buying coins, Super Like, Boost, unlocking a chat | Not started |
-| 8 | Safety and verification | Selfie check, report and block | Not started |
-| 8b | G2Bulk supplier | Sell game top-ups / gift cards through G2Bulk's API (purpose still to be decided, see Open decisions) | Not started |
-| 9 | Admin panel and going live | Admin pages; real Khalti and eSewa merchant keys (needs a registered business) | Not started |
+| 1 | Login and database | Supabase setup, sign-up and login, saving profiles | Done |
+| 2 | Real profiles | Onboarding screens and photo upload; Discover shows real users | Done |
+| 3 | Likes and matches | Saving swipes, match detection, Matches page | Done |
+| 4 | Chat | Realtime messages between matched users | Done |
+| 5 | Free/paid limits | Daily swipe limit, blurred list, 3-message cap (server-side) | Done |
+| 6 | Payments | Premium page, Khalti and eSewa in test mode, server-side check, Premium turned on | Done (eSewa test mode; Khalti needs a test key) |
+| 7 | Coins | Buying coins, Super Like, Boost, unlocking a chat | Done |
+| 8 | Safety and verification | Selfie check, report and block | Done (selfie is reviewed by an admin) |
+| 9 | Admin panel and going live | Admin pages; real Khalti and eSewa merchant keys (needs a registered business) | Admin done; going live needs real merchant keys |
 
 ## 6. Open decisions
 
 - ~~Supabase, or our own server?~~ Supabase (decided 2026-11-29).
-- **G2Bulk** (https://g2bulk.com): wholesale game top-ups and gift cards. What is it for in the app: buying our coins, sending gifts to matches, or a separate top-up store? Its API docs are only in the dashboard after signup, so we need those docs (never paste the API key in chat; it goes in `.env.local`). It takes **crypto only**, and Nepal Rastra Bank has declared crypto illegal in Nepal, so check the legal side first. Planned flow: user pays with eSewa → server checks the payment → server orders from G2Bulk with the secret key → G2Bulk webhook marks it done → user gets the code.
 - Are Rs 499/month and 3 free messages per match right, or should chat be fully paid after a match?
 
-## 7. Setup (Phase 1)
+## 7. Setup
 
 1. Create a free project at https://supabase.com.
-2. In the SQL Editor, run `supabase/migrations/0001_profiles.sql`.
-3. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key (Project Settings → API Keys).
-4. Authentication → URL Configuration: set Site URL to `http://localhost:3000` and add `http://localhost:3000/auth/callback` to Redirect URLs.
-5. For quicker testing, you can turn off "Confirm email" under Authentication → Sign In / Providers → Email.
-6. `npm run dev`, then open `/signup`.
+2. In the SQL Editor, run `supabase/migrations/0001_profiles.sql`, then `0002_app.sql`.
+3. Copy `.env.example` to `.env.local` and fill in the URL, publishable key and secret key (Project Settings → API Keys).
+4. Authentication → URL Configuration: Site URL `http://localhost:3000`, and add `http://localhost:3000/auth/callback` to Redirect URLs.
+5. For quicker testing, turn off "Confirm email" (Authentication → Sign In / Providers → Email).
+6. `npm run dev`, then sign up at `/signup`.
+7. Make yourself admin: run the `update public.profiles set is_admin = true ...` line at the bottom of `0002_app.sql` with your email. Then open `/admin`.
 
-Pages: `/signup`, `/login`, `/profile` (needs login). Code lives in `src/lib/supabase/`, `src/lib/auth.ts`, `src/lib/actions/`, `src/proxy.ts`.
+**eSewa test payment:** works without any keys (eSewa's public test merchant). On the eSewa page use ID 9806800001, password Nepal@123, MPIN 1122, OTP 123456.
+**Khalti test payment:** add `KHALTI_SECRET_KEY` from https://test-admin.khalti.com.
+**Going live:** set `ESEWA_ENV=production` with your eSewa merchant code and secret, `KHALTI_ENV=production` with the live key, and `NEXT_PUBLIC_SITE_URL` to the real domain.
+
+## 8. Where things are
+
+- Database, limits and prices: `supabase/migrations/0002_app.sql` (numbers must match `src/lib/catalog.ts`).
+- Pages: `/discover`, `/matches`, `/chat`, `/chat/[id]`, `/premium`, `/profile`, `/admin`.
+- Payments: `src/lib/payments/` and `src/app/payment/` (every payment is confirmed with eSewa or Khalti on the server before anything is given).
+- Server actions: `src/lib/actions/`.

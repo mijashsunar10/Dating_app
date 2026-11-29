@@ -6,17 +6,25 @@ import { usePathname } from "next/navigation";
 // Pages without an href are not built yet; they show as "Soon".
 const items: { label: string; icon: string; href?: string }[] = [
   { label: "Discover", icon: "♥", href: "/discover" },
-  { label: "Matches", icon: "✦" },
-  { label: "Chat", icon: "💬" },
+  { label: "Matches", icon: "✦", href: "/matches" },
+  { label: "Chat", icon: "💬", href: "/chat" },
+  { label: "Premium", icon: "★", href: "/premium" },
   { label: "Profile", icon: "☺", href: "/profile" },
 ];
 
-export function SideNav() {
-  const pathname = usePathname();
+export function SideNav(props: { pathname?: string }) {
+  return props.pathname !== undefined ? <SideNavList pathname={props.pathname} /> : <LiveSideNav />;
+}
+
+function LiveSideNav() {
+  return <SideNavList pathname={usePathname()} />;
+}
+
+function SideNavList({ pathname }: { pathname: string }) {
   return (
     <nav className="flex flex-col gap-1.5">
       {items.map((item) => {
-        const active = item.href === pathname;
+        const active = !!item.href && (pathname === item.href || pathname.startsWith(`${item.href}/`));
         const base = "flex items-center gap-3 rounded-2xl px-4 py-3 text-[15px] font-semibold transition";
         if (!item.href) {
           return (
@@ -43,13 +51,20 @@ export function SideNav() {
   );
 }
 
-export function BottomNav() {
-  const pathname = usePathname();
+export function BottomNav(props: { pathname?: string }) {
+  return props.pathname !== undefined ? <BottomNavList pathname={props.pathname} /> : <LiveBottomNav />;
+}
+
+function LiveBottomNav() {
+  return <BottomNavList pathname={usePathname()} />;
+}
+
+function BottomNavList({ pathname }: { pathname: string }) {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-plum-900/5 bg-white/85 backdrop-blur-lg lg:hidden">
       <ul className="mx-auto flex max-w-md justify-around px-4 py-2">
         {items.map((item) => {
-          const active = item.href === pathname;
+          const active = !!item.href && (pathname === item.href || pathname.startsWith(`${item.href}/`));
           const content = (
             <>
               <span className="text-lg leading-none">{item.icon}</span>

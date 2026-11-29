@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabaseConfigured, supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 
 // Pages that need a signed-in user. Pages also check for themselves; this just redirects early.
-const protectedPaths = ["/profile"];
+const protectedPaths = ["/profile", "/discover", "/matches", "/chat", "/premium", "/admin"];
 
 export async function proxy(request: NextRequest) {
   if (!supabaseConfigured) return NextResponse.next();

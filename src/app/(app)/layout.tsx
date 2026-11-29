@@ -1,6 +1,7 @@
+import { Suspense } from "react";
 import { BottomNav, SideNav } from "./app-nav";
 
-// Shared shell for the signed-in app (Discover, Matches, Chat, Profile).
+// Shared shell for the signed-in app (Discover, Matches, Chat, Premium, Profile, Admin).
 // The (app) route group keeps these pages out of the landing page layout without changing their URLs.
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
@@ -14,13 +15,17 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <div className="mx-auto flex w-full max-w-7xl flex-1 gap-8 px-6 pb-28 pt-8 lg:pb-12">
         <aside className="hidden w-56 shrink-0 lg:block">
           <div className="sticky top-24">
-            <SideNav />
+            <Suspense fallback={<SideNav pathname="" />}>
+              <SideNav />
+            </Suspense>
           </div>
         </aside>
         <main className="min-w-0 flex-1">{children}</main>
       </div>
 
-      <BottomNav />
+      <Suspense fallback={<BottomNav pathname="" />}>
+        <BottomNav />
+      </Suspense>
     </div>
   );
 }

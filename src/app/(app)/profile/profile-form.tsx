@@ -20,7 +20,7 @@ export default function ProfileForm({ initial }: { initial: ProfileFields }) {
   const v = state?.fields ?? initial;
 
   return (
-    <form action={action} className="mt-8 space-y-6 rounded-[2rem] bg-white/85 p-6 shadow-sm ring-1 ring-plum-900/5 backdrop-blur sm:p-8">
+    <form action={action} className="space-y-6 rounded-[2rem] bg-white/85 p-6 shadow-sm ring-1 ring-plum-900/5 backdrop-blur sm:p-8">
       <div className="grid gap-5 sm:grid-cols-2">
         <label className={labelClass}>
           First name

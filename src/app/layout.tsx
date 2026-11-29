@@ -31,13 +31,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         className="min-h-full flex flex-col font-sans"
         suppressHydrationWarning
       >
-        <SiteHeader
-          account={
-            <Suspense fallback={<GuestButtons />}>
-              <HeaderAccount />
-            </Suspense>
-          }
-        />
+        <Suspense fallback={<SiteHeader pathname="" account={<GuestButtons />} />}>
+          <SiteHeader
+            account={
+              <Suspense fallback={<GuestButtons />}>
+                <HeaderAccount />
+              </Suspense>
+            }
+          />
+        </Suspense>
         {children}
       </body>
     </html>

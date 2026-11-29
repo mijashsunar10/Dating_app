@@ -1,20 +1,32 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
+import { getAccount } from "@/lib/account";
 import { createClient } from "@/lib/supabase/server";
+import { supabaseConfigured } from "@/lib/supabase/env";
 import { logOut } from "@/lib/actions/auth";
+import { ConfigNotice, Notice } from "@/components/app-ui";
 import ProfileForm from "./profile-form";
+import PhotosManager from "./photos-manager";
+import { IncognitoToggle, VerifyCard } from "./account-extras";
 
 export const metadata: Metadata = { title: "My profile — Amora" };
 
 export default function ProfilePage() {
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-3xl">
       <h1 className="font-display text-3xl font-semibold tracking-tight text-plum-900 sm:text-4xl">My profile</h1>
-      <p className="mt-2 text-plum-700">This is what other people will see. Photos come in the next update.</p>
-      <Suspense fallback={<div className="mt-8 h-[32rem] animate-pulse rounded-[2rem] bg-white/70" />}>
-        <ProfileLoader />
-      </Suspense>
+      <p className="mt-2 text-plum-700">This is what other people see. Add photos and your details to start swiping.</p>
+      {supabaseConfigured ? (
+        <Suspense fallback={<div className="mt-8 h-[32rem] animate-pulse rounded-[2rem] bg-white/70" />}>
+          <ProfileLoader />
+        </Suspense>
+      ) : (
+        <div className="mt-8">
+          <ConfigNotice />
+        </div>
+      )}
     </div>
   );
 }
@@ -22,14 +34,26 @@ export default function ProfilePage() {
 async function ProfileLoader() {
   const user = await requireUser("/profile");
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("profiles")
-    .select("display_name, birthdate, gender, interested_in, city, bio")
-    .eq("id", user.id)
-    .maybeSingle();
+  const [{ data }, { data: photos }, account] = await Promise.all([
+    supabase.from("profiles").select("display_name, birthdate, gender, interested_in, city, bio").eq("id", user.id).maybeSingle(),
+    supabase.from("photos").select("id, path").eq("user_id", user.id).order("position").order("created_at"),
+    getAccount(),
+  ]);
 
   return (
-    <>
+    <div className="mt-8 space-y-6">
+      {account.banned && <Notice tone="error">Your account has been suspended. Contact support if you think this is a mistake.</Notice>}
+      {!account.profile_complete && !account.banned && (
+        <Notice>Almost there: fill in your details and add at least one photo, then you can start swiping on Discover.</Notice>
+      )}
+
+      <div className="rounded-[2rem] bg-white/85 p-6 shadow-sm ring-1 ring-plum-900/5 backdrop-blur sm:p-8">
+        <p className="font-semibold text-plum-900">📸 Photos</p>
+        <div className="mt-4">
+          <PhotosManager userId={user.id} photos={photos ?? []} />
+        </div>
+      </div>
+
       <ProfileForm
         initial={{
           display_name: data?.display_name ?? "",
@@ -40,16 +64,29 @@ async function ProfileLoader() {
           bio: data?.bio ?? "",
         }}
       />
-      <div className="mt-6 flex items-center justify-between rounded-3xl bg-white/70 px-6 py-4 text-sm ring-1 ring-plum-900/5">
+
+      <div className="grid gap-6 sm:grid-cols-2">
+        <VerifyCard userId={user.id} status={account.verified ? "approved" : account.verification_status} />
+        <IncognitoToggle on={account.incognito} premium={Boolean(account.premium_until)} />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-white/70 px-6 py-4 text-sm ring-1 ring-plum-900/5">
         <span className="text-plum-700">
           Signed in as <span className="font-semibold text-plum-900">{user.email}</span>
         </span>
-        <form action={logOut}>
-          <button type="submit" className="rounded-full px-4 py-2 font-semibold text-plum-800 ring-1 ring-plum-900/10 transition hover:bg-white">
-            Log out
-          </button>
-        </form>
+        <div className="flex gap-2">
+          {account.is_admin && (
+            <Link href="/admin" className="rounded-full bg-plum-900 px-4 py-2 font-semibold text-white">
+              Admin panel
+            </Link>
+          )}
+          <form action={logOut}>
+            <button type="submit" className="rounded-full px-4 py-2 font-semibold text-plum-800 ring-1 ring-plum-900/10 transition hover:bg-white">
+              Log out
+            </button>
+          </form>
+        </div>
       </div>
-    </>
+    </div>
   );
 }

@@ -13,8 +13,15 @@ const links = [
 ];
 
 // `account` is the Log in / Join free buttons, or "My profile" when signed in (rendered on the server).
-export default function SiteHeader({ account }: { account: ReactNode }) {
-  const pathname = usePathname();
+export default function SiteHeader({ account, pathname }: { account: ReactNode; pathname?: string }) {
+  return pathname !== undefined ? <Header account={account} pathname={pathname} /> : <LiveHeader account={account} />;
+}
+
+function LiveHeader({ account }: { account: ReactNode }) {
+  return <Header account={account} pathname={usePathname()} />;
+}
+
+function Header({ account, pathname }: { account: ReactNode; pathname: string }) {
   const [open, setOpen] = useState(false);
 
   return (
