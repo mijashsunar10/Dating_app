@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 const links = [
   { label: "Discover", href: "/discover" },
@@ -12,7 +12,8 @@ const links = [
   { label: "FAQ", href: "/faq" },
 ];
 
-export default function SiteHeader() {
+// `account` is the Log in / Join free buttons, or "My profile" when signed in (rendered on the server).
+export default function SiteHeader({ account }: { account: ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -42,12 +43,7 @@ export default function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <Link href="/discover" className="hidden rounded-full px-5 py-2.5 text-sm font-semibold text-plum-800 transition hover:bg-white/70 sm:block">
-            Log in
-          </Link>
-          <Link href="/discover" className="rounded-full bg-plum-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-plum-800">
-            Join free
-          </Link>
+          {account}
           <button
             type="button"
             onClick={() => setOpen((o) => !o)}

@@ -8,7 +8,7 @@ const items: { label: string; icon: string; href?: string }[] = [
   { label: "Discover", icon: "♥", href: "/discover" },
   { label: "Matches", icon: "✦" },
   { label: "Chat", icon: "💬" },
-  { label: "Profile", icon: "☺" },
+  { label: "Profile", icon: "☺", href: "/profile" },
 ];
 
 export function SideNav() {

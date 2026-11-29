@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Geist, Fraunces } from "next/font/google";
 import "./globals.css";
+import { Suspense } from "react";
 import SiteHeader from "@/components/site-header";
+import HeaderAccount, { GuestButtons } from "@/components/header-account";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -29,7 +31,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         className="min-h-full flex flex-col font-sans"
         suppressHydrationWarning
       >
-        <SiteHeader />
+        <SiteHeader
+          account={
+            <Suspense fallback={<GuestButtons />}>
+              <HeaderAccount />
+            </Suspense>
+          }
+        />
         {children}
       </body>
     </html>
