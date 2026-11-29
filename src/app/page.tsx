@@ -3,9 +3,6 @@ import Link from "next/link";
 import SwipeDeck from "./swipe-deck";
 import Features from "./features";
 import HowItWorks from "./how-it-works";
-import SuccessStories from "./success-stories";
-import Safety from "./safety";
-import Faq from "./faq";
 import Footer from "./footer";
 
 import { profiles } from "@/lib/profiles";
@@ -148,9 +145,6 @@ export default function Home() {
 
       <Features />
       <HowItWorks />
-      <SuccessStories />
-      <Safety />
-      <Faq />
       <Footer />
     </main>
   );

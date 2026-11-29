@@ -4,13 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-// Links that start with "/#" scroll to a section on the home page until that section gets its own page.
 const links = [
   { label: "Discover", href: "/discover" },
   { label: "How it works", href: "/how-it-works" },
-  { label: "Stories", href: "/#stories" },
-  { label: "Safety", href: "/#safety" },
-  { label: "FAQ", href: "/#faq" },
+  { label: "Stories", href: "/stories" },
+  { label: "Safety", href: "/safety" },
+  { label: "FAQ", href: "/faq" },
 ];
 
 export default function SiteHeader() {

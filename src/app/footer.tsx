@@ -1,9 +1,9 @@
 import Link from "next/link";
 
 const columns = [
-  { title: "Amora", links: [{ label: "Discover", href: "/discover" }, { label: "How it works", href: "/how-it-works" }, { label: "Love stories", href: "/#stories" }, { label: "Premium", href: "#" }] },
-  { title: "Safety", links: [{ label: "Safety tips", href: "/#safety" }, { label: "Verification", href: "/#safety" }, { label: "Report a user", href: "#" }, { label: "Community guidelines", href: "#" }] },
-  { title: "Company", links: [{ label: "About us", href: "#" }, { label: "Careers", href: "#" }, { label: "Press", href: "#" }, { label: "FAQ", href: "/#faq" }] },
+  { title: "Amora", links: [{ label: "Discover", href: "/discover" }, { label: "How it works", href: "/how-it-works" }, { label: "Love stories", href: "/stories" }, { label: "Premium", href: "#" }] },
+  { title: "Safety", links: [{ label: "Safety tips", href: "/safety" }, { label: "Verification", href: "/safety" }, { label: "Report a user", href: "#" }, { label: "Community guidelines", href: "#" }] },
+  { title: "Company", links: [{ label: "About us", href: "#" }, { label: "Careers", href: "#" }, { label: "Press", href: "#" }, { label: "FAQ", href: "/faq" }] },
 ];
 
 const socials = [
