@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { getAccount } from "@/lib/account";
-import { supabaseConfigured } from "@/lib/supabase/env";
+import { dbConfigured } from "@/lib/db";
 import { COIN_COST, FREE, products, type ProductId } from "@/lib/catalog";
 import { esewa, esewaReady } from "@/lib/payments/esewa";
 import { khaltiReady } from "@/lib/payments/khalti";
@@ -25,7 +25,7 @@ export default function PremiumPage({ searchParams }: PageProps<"/premium">) {
     <div className="max-w-5xl">
       <PageTitle title="Amora Premium" subtitle="Meet more people, faster. Pay with eSewa or Khalti." />
       <div className="mt-8">
-        {supabaseConfigured ? (
+        {dbConfigured ? (
           <Suspense fallback={<div className="h-[30rem] animate-pulse rounded-[2rem] bg-white/60" />}>
             <PremiumLoader searchParams={searchParams} />
           </Suspense>
@@ -38,8 +38,8 @@ export default function PremiumPage({ searchParams }: PageProps<"/premium">) {
 }
 
 async function PremiumLoader({ searchParams }: { searchParams: PageProps<"/premium">["searchParams"] }) {
-  await requireUser("/premium");
-  const [account, sp] = await Promise.all([getAccount(), searchParams]);
+  const user = await requireUser("/premium");
+  const [account, sp] = await Promise.all([getAccount(user.id), searchParams]);
   const status = sp.status;
   const providers = { esewa: esewaReady, khalti: khaltiReady };
   const until = account.premium_until ? new Date(account.premium_until).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : null;

@@ -4,9 +4,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { getAccount } from "@/lib/account";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { supabaseConfigured } from "@/lib/supabase/env";
-import { photoUrl } from "@/lib/supabase/browser";
+import { dbConfigured, query } from "@/lib/db";
+import { photoUrl, selfieUrl } from "@/lib/media";
 import { products, isProductId } from "@/lib/catalog";
 import { resolveReport, reviewVerification, setBanned } from "@/lib/actions/admin";
 import { ConfigNotice, PageTitle, Panel } from "@/components/app-ui";
@@ -18,7 +17,7 @@ export default function AdminPage() {
     <div>
       <PageTitle title="Admin" subtitle="Verifications, reports and payments." />
       <div className="mt-8">
-        {supabaseConfigured ? (
+        {dbConfigured ? (
           <Suspense fallback={<div className="h-96 animate-pulse rounded-[2rem] bg-white/60" />}>
             <AdminLoader />
           </Suspense>
@@ -33,51 +32,39 @@ export default function AdminPage() {
 const btn = "rounded-full px-4 py-2 text-sm font-semibold transition";
 
 async function AdminLoader() {
-  await requireUser("/admin");
-  const account = await getAccount();
+  const user = await requireUser("/admin");
+  const account = await getAccount(user.id);
   if (!account.is_admin) notFound();
 
-  const admin = createAdminClient();
+  type Pending = { id: string; display_name: string; selfie_path: string | null; photo: string | null };
+  type Report = { id: number; reporter_id: string; reported_id: string; reporter: string; reported: string; reported_banned: boolean; reason: string; details: string | null; created_at: Date };
+  type Payment = { id: string; name: string; provider: string; product: string; amount: number; status: string; created_at: Date };
   const [pending, reports, payments] = await Promise.all([
-    admin.from("profiles").select("id, display_name, selfie_path").eq("verification_status", "pending").limit(50),
-    admin.from("reports").select("id, reporter_id, reported_id, reason, details, created_at").eq("status", "open").order("created_at").limit(50),
-    admin.from("payments").select("id, user_id, provider, product, amount, status, created_at").order("created_at", { ascending: false }).limit(30),
+    query<Pending>("select id, display_name, selfie_path, first_photo(id) as photo from profiles where verification_status = 'pending' limit 50"),
+    query<Report>(
+      `select r.id::int as id, r.reporter_id, r.reported_id, a.display_name as reporter, b.display_name as reported, b.banned as reported_banned,
+              r.reason, r.details, r.created_at
+       from reports r join profiles a on a.id = r.reporter_id join profiles b on b.id = r.reported_id
+       where r.status = 'open' order by r.created_at limit 50`,
+    ),
+    query<Payment>(
+      `select p.id, pr.display_name as name, p.provider, p.product, p.amount, p.status, p.created_at
+       from payments p join profiles pr on pr.id = p.user_id order by p.created_at desc limit 30`,
+    ),
   ]);
-
-  // Names and first photos for everyone shown on this page.
-  const ids = new Set<string>();
-  pending.data?.forEach((p) => ids.add(p.id));
-  reports.data?.forEach((r) => (ids.add(r.reporter_id), ids.add(r.reported_id)));
-  payments.data?.forEach((p) => ids.add(p.user_id));
-  const [{ data: people }, { data: firstPhotos }] = await Promise.all([
-    admin.from("profiles").select("id, display_name, banned").in("id", [...ids]),
-    admin.from("photos").select("user_id, path, position").in("user_id", [...ids]).order("position"),
-  ]);
-  const person = new Map((people ?? []).map((p) => [p.id, p]));
-  const photo = new Map<string, string>();
-  firstPhotos?.forEach((p) => photo.has(p.user_id) || photo.set(p.user_id, p.path));
-  const name = (id: string) => person.get(id)?.display_name || "Unknown";
-
-  const selfies = await Promise.all(
-    (pending.data ?? []).map(async (p) => {
-      if (!p.selfie_path) return null;
-      const { data } = await admin.storage.from("selfies").createSignedUrl(p.selfie_path, 600);
-      return data?.signedUrl ?? null;
-    }),
-  );
 
   return (
     <div className="space-y-10">
       <section>
-        <h2 className="font-display text-2xl font-semibold text-plum-900">Selfie checks ({pending.data?.length ?? 0})</h2>
+        <h2 className="font-display text-2xl font-semibold text-plum-900">Selfie checks ({pending.length})</h2>
         <p className="text-sm text-plum-700">Approve only if the selfie clearly shows the same person as the profile photo, making a ✌️ sign.</p>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
-          {(pending.data ?? []).map((p, i) => (
+          {pending.map((p) => (
             <Panel key={p.id}>
               <p className="font-semibold text-plum-900">{p.display_name || "No name"}</p>
               <div className="mt-3 grid grid-cols-2 gap-3">
-                <Thumb label="Profile photo" src={photo.has(p.id) ? photoUrl(photo.get(p.id)!) : null} />
-                <Thumb label="Selfie" src={selfies[i]} />
+                <Thumb label="Profile photo" src={p.photo ? photoUrl(p.photo) : null} />
+                <Thumb label="Selfie" src={p.selfie_path ? selfieUrl(p.selfie_path) : null} />
               </div>
               <div className="mt-4 flex gap-2">
                 <form action={reviewVerification.bind(null, p.id, true)}>
@@ -89,21 +76,21 @@ async function AdminLoader() {
               </div>
             </Panel>
           ))}
-          {!pending.data?.length && <p className="text-sm text-plum-500">Nothing to review.</p>}
+          {!pending.length && <p className="text-sm text-plum-500">Nothing to review.</p>}
         </div>
       </section>
 
       <section>
-        <h2 className="font-display text-2xl font-semibold text-plum-900">Open reports ({reports.data?.length ?? 0})</h2>
+        <h2 className="font-display text-2xl font-semibold text-plum-900">Open reports ({reports.length})</h2>
         <div className="mt-4 space-y-3">
-          {(reports.data ?? []).map((r) => {
-            const banned = person.get(r.reported_id)?.banned;
+          {reports.map((r) => {
+            const banned = r.reported_banned;
             return (
               <Panel key={r.id}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="font-semibold text-plum-900">
-                      {name(r.reported_id)} <span className="font-normal text-plum-500">reported by {name(r.reporter_id)}</span>
+                      {r.reported} <span className="font-normal text-plum-500">reported by {r.reporter}</span>
                     </p>
                     <p className="mt-1 text-sm">
                       <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-600">{r.reason}</span>{" "}
@@ -123,7 +110,7 @@ async function AdminLoader() {
               </Panel>
             );
           })}
-          {!reports.data?.length && <p className="text-sm text-plum-500">No open reports.</p>}
+          {!reports.length && <p className="text-sm text-plum-500">No open reports.</p>}
         </div>
       </section>
 
@@ -141,10 +128,10 @@ async function AdminLoader() {
               </tr>
             </thead>
             <tbody className="divide-y divide-plum-900/5">
-              {(payments.data ?? []).map((p) => (
+              {payments.map((p) => (
                 <tr key={p.id}>
                   <td className="px-4 py-3 text-plum-600">{new Date(p.created_at).toLocaleString("en-GB")}</td>
-                  <td className="px-4 py-3 font-medium text-plum-900">{name(p.user_id)}</td>
+                  <td className="px-4 py-3 font-medium text-plum-900">{p.name}</td>
                   <td className="px-4 py-3">{isProductId(p.product) ? products[p.product].name : p.product}</td>
                   <td className="px-4 py-3">Rs {p.amount}</td>
                   <td className="px-4 py-3 capitalize">{p.provider}</td>
@@ -161,7 +148,7 @@ async function AdminLoader() {
               ))}
             </tbody>
           </table>
-          {!payments.data?.length && <p className="px-4 py-6 text-sm text-plum-500">No payments yet.</p>}
+          {!payments.length && <p className="px-4 py-6 text-sm text-plum-500">No payments yet.</p>}
         </div>
       </section>
     </div>

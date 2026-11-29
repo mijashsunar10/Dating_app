@@ -1,41 +1,22 @@
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { supabaseConfigured, supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 
-// Pages that need a signed-in user. Pages also check for themselves; this just redirects early.
+// Pages that need a signed-in user. This only checks that a session cookie exists, to redirect early;
+// every page and action still checks the session properly on the server.
 const protectedPaths = ["/profile", "/discover", "/matches", "/chat", "/premium", "/admin"];
+const SESSION_COOKIE = "amora_session";
 
-export async function proxy(request: NextRequest) {
-  if (!supabaseConfigured) return NextResponse.next();
-
-  let response = NextResponse.next({ request });
-  const supabase = createServerClient(supabaseUrl, supabaseKey, {
-    cookies: {
-      getAll() {
-        return request.cookies.getAll();
-      },
-      setAll(cookiesToSet) {
-        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
-        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
-      },
-    },
-  });
-
-  // Refreshes an expired session token and writes the new cookies.
-  const { data } = await supabase.auth.getClaims();
-
+export function proxy(request: NextRequest) {
+  if (!process.env.DATABASE_URL) return NextResponse.next();
   const path = request.nextUrl.pathname;
-  if (!data?.claims && protectedPaths.some((p) => path === p || path.startsWith(`${p}/`))) {
+  if (!request.cookies.has(SESSION_COOKIE) && protectedPaths.some((p) => path === p || path.startsWith(`${p}/`))) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = `?next=${encodeURIComponent(path)}`;
     return NextResponse.redirect(url);
   }
-
-  return response;
+  return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|photos/|.*\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  matcher: ["/profile/:path*", "/discover/:path*", "/matches/:path*", "/chat/:path*", "/premium/:path*", "/admin/:path*"],
 };

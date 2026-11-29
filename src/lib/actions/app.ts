@@ -1,82 +1,94 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { unlink } from "node:fs/promises";
+import { getCurrentUser } from "@/lib/auth";
+import { query, queryOne } from "@/lib/db";
 import { errorCode, friendlyError } from "@/lib/errors";
+import { uploadPath } from "@/lib/uploads";
 
 export type Result<T = undefined> = { ok: true; data: T } | { ok: false; code: string; error: string };
 
-async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<Result<T>> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc(fn, args);
-  if (error) return { ok: false, code: errorCode(error.message), error: friendlyError(error.message) };
-  return { ok: true, data: data as T };
-}
+const fail = (message: string): Result<never> => ({ ok: false, code: errorCode(message), error: friendlyError(message) });
+const bad = fail("bad_request");
+const isUuid = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v);
 
-const isUuid = (v: string) => /^[0-9a-f-]{36}$/i.test(v);
-const bad: Result<never> = { ok: false, code: "bad_request", error: "Something went wrong. Please try again." };
+// Runs a database function as the signed-in user. The user id always comes from the session, never the browser.
+async function call<T>(sql: string, params: unknown[]): Promise<Result<T>> {
+  const user = await getCurrentUser();
+  if (!user) return fail("not_signed_in");
+  try {
+    const row = await queryOne<{ r: T }>(sql, [user.id, ...params]);
+    return { ok: true, data: row?.r as T };
+  } catch (e) {
+    return fail(e instanceof Error ? e.message : "");
+  }
+}
 
 // ── Discover ──
 export async function swipeAction(targetId: string, kind: "like" | "pass" | "super") {
   if (!isUuid(targetId) || !["like", "pass", "super"].includes(kind)) return bad;
-  return rpc<{ matched: boolean; match_id?: string }>("swipe", { p_target: targetId, p_kind: kind });
+  return call<{ matched: boolean; match_id?: string }>("select swipe($1, $2, $3) as r", [targetId, kind]);
 }
 
 export async function rewindAction() {
-  return rpc<string>("rewind");
+  return call<string>("select rewind($1) as r", []);
 }
 
 export async function boostAction() {
-  const r = await rpc<string>("boost");
+  const r = await call<string>("select boost($1) as r", []);
   if (r.ok) revalidatePath("/premium");
   return r;
 }
 
 export async function startChatAction(targetId: string) {
   if (!isUuid(targetId)) return bad;
-  return rpc<string>("start_chat", { p_target: targetId });
+  return call<string>("select start_chat($1, $2) as r", [targetId]);
 }
 
 // ── Chat ──
+export type ChatMessage = { id: number; sender_id: string; body: string; created_at: string };
+
 export async function sendMessageAction(matchId: string, body: string) {
   if (!isUuid(matchId) || typeof body !== "string") return bad;
-  return rpc<number>("send_message", { p_match: matchId, p_body: body.slice(0, 1000) });
+  return call<number>("select send_message($1, $2, $3) as r", [matchId, body.slice(0, 1000)]);
+}
+
+// New messages since the last one the browser has (the chat page asks every few seconds).
+export async function newMessagesAction(matchId: string, afterId: number): Promise<Result<ChatMessage[]>> {
+  if (!isUuid(matchId)) return bad;
+  const user = await getCurrentUser();
+  if (!user) return fail("not_signed_in");
+  const rows = await query<ChatMessage>(
+    `select msg.id::int as id, msg.sender_id, msg.body, msg.created_at
+     from messages msg join matches m on m.id = msg.match_id
+     where msg.match_id = $1 and $2 in (m.user_a, m.user_b) and msg.id > $3
+     order by msg.id limit 100`,
+    [matchId, user.id, Number(afterId) || 0],
+  );
+  return { ok: true, data: rows };
 }
 
 export async function unlockChatAction(matchId: string) {
   if (!isUuid(matchId)) return bad;
-  return rpc<null>("unlock_chat", { p_match: matchId });
+  return call<null>("select unlock_chat($1, $2) as r", [matchId]);
 }
 
 // ── Profile ──
 export async function setIncognitoAction(on: boolean) {
-  const r = await rpc<null>("set_incognito", { p_on: Boolean(on) });
-  if (r.ok) revalidatePath("/profile");
-  return r;
-}
-
-export async function addPhotoAction(path: string) {
-  if (typeof path !== "string" || path.length > 200) return bad;
-  const r = await rpc<string>("add_photo", { p_path: path });
+  const r = await call<null>("select set_incognito($1, $2) as r", [Boolean(on)]);
   if (r.ok) revalidatePath("/profile");
   return r;
 }
 
 export async function removePhotoAction(photoId: string): Promise<Result> {
   if (!isUuid(photoId)) return bad;
-  const supabase = await createClient();
-  // Database rules only let people see and delete their own photos.
-  const { data } = await supabase.from("photos").delete().eq("id", photoId).select("path").maybeSingle();
-  if (data?.path) await supabase.storage.from("photos").remove([data.path]);
+  const user = await getCurrentUser();
+  if (!user) return fail("not_signed_in");
+  const row = await queryOne<{ path: string }>("delete from photos where id = $1 and user_id = $2 returning path", [photoId, user.id]);
+  if (row) await unlink(uploadPath("photos", row.path)).catch(() => {});
   revalidatePath("/profile");
   return { ok: true, data: undefined };
-}
-
-export async function submitSelfieAction(path: string) {
-  if (typeof path !== "string" || path.length > 200) return bad;
-  const r = await rpc<null>("submit_selfie", { p_path: path });
-  if (r.ok) revalidatePath("/profile");
-  return r;
 }
 
 // ── Safety ──
@@ -84,27 +96,33 @@ const reasons = ["fake", "harassment", "inappropriate", "scam", "underage", "oth
 
 export async function reportAction(reportedId: string, reason: string, details: string, alsoBlock: boolean): Promise<Result> {
   if (!isUuid(reportedId) || !reasons.includes(reason)) return bad;
-  const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getClaims();
-  const me = auth?.claims?.sub;
-  if (!me) return { ok: false, code: "not_signed_in", error: friendlyError("not_signed_in") };
-
-  const { error } = await supabase
-    .from("reports")
-    .insert({ reporter_id: me, reported_id: reportedId, reason, details: String(details ?? "").slice(0, 500) || null });
-  if (error) return { ok: false, code: "unknown", error: "Couldn't send the report. Please try again." };
+  const user = await getCurrentUser();
+  if (!user) return fail("not_signed_in");
+  if (reportedId === user.id) return bad;
+  try {
+    await query("insert into reports (reporter_id, reported_id, reason, details) values ($1, $2, $3, $4)", [
+      user.id,
+      reportedId,
+      reason,
+      String(details ?? "").slice(0, 500) || null,
+    ]);
+  } catch {
+    return { ok: false, code: "unknown", error: "Couldn't send the report. Please try again." };
+  }
   if (alsoBlock) await blockAction(reportedId);
   return { ok: true, data: undefined };
 }
 
 export async function blockAction(blockedId: string): Promise<Result> {
   if (!isUuid(blockedId)) return bad;
-  const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getClaims();
-  const me = auth?.claims?.sub;
-  if (!me) return { ok: false, code: "not_signed_in", error: friendlyError("not_signed_in") };
-  const { error } = await supabase.from("blocks").upsert({ blocker_id: me, blocked_id: blockedId }, { ignoreDuplicates: true });
-  if (error) return { ok: false, code: "unknown", error: "Couldn't block. Please try again." };
+  const user = await getCurrentUser();
+  if (!user) return fail("not_signed_in");
+  if (blockedId === user.id) return bad;
+  try {
+    await query("insert into blocks (blocker_id, blocked_id) values ($1, $2) on conflict do nothing", [user.id, blockedId]);
+  } catch {
+    return { ok: false, code: "unknown", error: "Couldn't block. Please try again." };
+  }
   revalidatePath("/chat");
   revalidatePath("/matches");
   return { ok: true, data: undefined };

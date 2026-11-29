@@ -3,10 +3,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
-import { supabaseConfigured } from "@/lib/supabase/env";
-import { photoUrl } from "@/lib/supabase/browser";
-import { ConfigNotice, EmptyState, Notice, PageTitle, PremiumLink, Verified } from "@/components/app-ui";
+import { query } from "@/lib/db";
+import { dbConfigured } from "@/lib/db";
+import { photoUrl } from "@/lib/media";
+import { ConfigNotice, EmptyState, PageTitle, PremiumLink, Verified } from "@/components/app-ui";
 import type { MatchRow } from "@/lib/types";
 import LikeBack from "./like-back";
 
@@ -19,7 +19,7 @@ export default function MatchesPage() {
     <div>
       <PageTitle title="Matches" subtitle="People who liked you, and people you've matched with." />
       <div className="mt-8">
-        {supabaseConfigured ? (
+        {dbConfigured ? (
           <Suspense fallback={<div className="h-96 animate-pulse rounded-[2rem] bg-white/60" />}>
             <MatchesLoader />
           </Suspense>
@@ -32,13 +32,11 @@ export default function MatchesPage() {
 }
 
 async function MatchesLoader() {
-  await requireUser("/matches");
-  const supabase = await createClient();
-  const [matchesRes, likesRes] = await Promise.all([supabase.rpc("my_matches"), supabase.rpc("liked_me")]);
-  if (matchesRes.error || likesRes.error) return <Notice tone="error">Couldn&apos;t load your matches. Please refresh.</Notice>;
-
-  const matches = (matchesRes.data ?? []) as MatchRow[];
-  const likers = (likesRes.data ?? []) as Liker[];
+  const user = await requireUser("/matches");
+  const [matches, likers] = await Promise.all([
+    query<MatchRow>("select * from my_matches($1)", [user.id]),
+    query<Liker>("select * from liked_me($1)", [user.id]),
+  ]);
   const lockedLikes = likers.length > 0 && likers[0].locked;
 
   return (
@@ -69,7 +67,7 @@ async function MatchesLoader() {
             {likers.map((p) => (
               <div key={p.id} className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-plum-900/5">
                 <div className="relative aspect-square bg-rose-100">
-                  {p.photo && <Image src={photoUrl(p.photo)} alt="" fill sizes="220px" className="object-cover" />}
+                  {p.photo && <Image src={photoUrl(p.photo)} alt="" fill sizes="220px" className="object-cover" unoptimized />}
                   {p.super && <span className="absolute left-3 top-3 rounded-full bg-sky-500 px-2.5 py-1 text-[11px] font-semibold text-white">★ Super Like</span>}
                 </div>
                 <div className="p-3">
@@ -105,7 +103,7 @@ async function MatchesLoader() {
             {matches.map((m) => (
               <Link key={m.match_id} href={`/chat/${m.match_id}`} className="group overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-plum-900/5 transition hover:-translate-y-0.5">
                 <div className="relative aspect-square bg-rose-100">
-                  {m.photo && <Image src={photoUrl(m.photo)} alt="" fill sizes="220px" className="object-cover" />}
+                  {m.photo && <Image src={photoUrl(m.photo)} alt="" fill sizes="220px" className="object-cover" unoptimized />}
                   {m.kind === "request" && (
                     <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-plum-800">
                       {m.requested_by_me ? "Request sent" : "Message request"}

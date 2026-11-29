@@ -1,9 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { siteOrigin } from "@/lib/site";
-import { createClient } from "@/lib/supabase/server";
-import { notConfiguredMessage, safeNext, supabaseConfigured } from "@/lib/supabase/env";
+import { dbConfigured, query, queryOne } from "@/lib/db";
+import { endSession, hashPassword, safeNext, startSession, verifyPassword } from "@/lib/auth";
 
 export type AuthState = {
   error?: string;
@@ -12,6 +11,7 @@ export type AuthState = {
 } | null;
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const notConfigured = "The database isn't connected yet. Add DATABASE_URL to .env.local and run npm run db:setup.";
 
 export async function signUp(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const name = String(formData.get("name") ?? "").trim();
@@ -22,25 +22,23 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   const fields = { name, email };
 
   if (name.length < 2 || name.length > 40) return { error: "Enter your first name (2–40 letters).", fields };
-  if (!emailPattern.test(email)) return { error: "Enter a valid email address.", fields };
-  if (password.length < 8) return { error: "Password must be at least 8 characters.", fields };
+  if (!emailPattern.test(email) || email.length > 200) return { error: "Enter a valid email address.", fields };
+  if (password.length < 8 || password.length > 200) return { error: "Password must be at least 8 characters.", fields };
   if (!adult) return { error: "You must be 18 or older to join Amora.", fields };
-  if (!supabaseConfigured) return { error: notConfiguredMessage, fields };
+  if (!dbConfigured) return { error: notConfigured, fields };
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      data: { display_name: name },
-      emailRedirectTo: `${await siteOrigin()}/auth/callback?next=${encodeURIComponent(next)}`,
-    },
-  });
-  if (error) return { error: error.message, fields };
+  const existing = await queryOne("select 1 from users where email = $1", [email]);
+  if (existing) return { error: "An account with this email already exists. Try logging in.", fields };
 
-  // Email confirmation turned off in Supabase: the user is signed in straight away.
-  if (data.session) redirect(next);
-  return { message: `We sent a confirmation link to ${email}. Open it to finish signing up.`, fields };
+  const passwordHash = await hashPassword(password);
+  const user = await queryOne<{ id: string }>(
+    `with u as (insert into users (email, password_hash) values ($1, $2) returning id)
+     insert into profiles (id, display_name) select id, $3 from u returning id`,
+    [email, passwordHash, name],
+  );
+  if (!user) return { error: "Couldn't create your account. Please try again.", fields };
+  await startSession(user.id);
+  redirect(next);
 }
 
 export async function logIn(_prev: AuthState, formData: FormData): Promise<AuthState> {
@@ -50,21 +48,16 @@ export async function logIn(_prev: AuthState, formData: FormData): Promise<AuthS
   const fields = { email };
 
   if (!emailPattern.test(email) || !password) return { error: "Enter your email and password.", fields };
-  if (!supabaseConfigured) return { error: notConfiguredMessage, fields };
+  if (!dbConfigured) return { error: notConfigured, fields };
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) {
-    const unconfirmed = error.code === "email_not_confirmed";
-    return { error: unconfirmed ? "Please confirm your email first. Check your inbox." : "Wrong email or password.", fields };
-  }
+  const user = await queryOne<{ id: string; password_hash: string }>("select id, password_hash from users where email = $1", [email]);
+  if (!user || !(await verifyPassword(password, user.password_hash))) return { error: "Wrong email or password.", fields };
+  await query("delete from sessions where user_id = $1 and expires_at < now()", [user.id]);
+  await startSession(user.id);
   redirect(next);
 }
 
 export async function logOut() {
-  if (supabaseConfigured) {
-    const supabase = await createClient();
-    await supabase.auth.signOut();
-  }
+  if (dbConfigured) await endSession();
   redirect("/");
 }

@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { getAccount } from "@/lib/account";
-import { createClient } from "@/lib/supabase/server";
-import { supabaseConfigured } from "@/lib/supabase/env";
+import { query, queryOne } from "@/lib/db";
+import { dbConfigured } from "@/lib/db";
 import { logOut } from "@/lib/actions/auth";
 import { ConfigNotice, Notice } from "@/components/app-ui";
 import ProfileForm from "./profile-form";
@@ -18,7 +18,7 @@ export default function ProfilePage() {
     <div className="max-w-3xl">
       <h1 className="font-display text-3xl font-semibold tracking-tight text-plum-900 sm:text-4xl">My profile</h1>
       <p className="mt-2 text-plum-700">This is what other people see. Add photos and your details to start swiping.</p>
-      {supabaseConfigured ? (
+      {dbConfigured ? (
         <Suspense fallback={<div className="mt-8 h-[32rem] animate-pulse rounded-[2rem] bg-white/70" />}>
           <ProfileLoader />
         </Suspense>
@@ -33,11 +33,13 @@ export default function ProfilePage() {
 
 async function ProfileLoader() {
   const user = await requireUser("/profile");
-  const supabase = await createClient();
-  const [{ data }, { data: photos }, account] = await Promise.all([
-    supabase.from("profiles").select("display_name, birthdate, gender, interested_in, city, bio").eq("id", user.id).maybeSingle(),
-    supabase.from("photos").select("id, path").eq("user_id", user.id).order("position").order("created_at"),
-    getAccount(),
+  const [data, photos, account] = await Promise.all([
+    queryOne<{ display_name: string; birthdate: string | null; gender: string | null; interested_in: string | null; city: string | null; bio: string | null }>(
+      "select display_name, to_char(birthdate, 'YYYY-MM-DD') as birthdate, gender, interested_in, city, bio from profiles where id = $1",
+      [user.id],
+    ),
+    query<{ id: string; path: string }>("select id, path from photos where user_id = $1 order by position, created_at", [user.id]),
+    getAccount(user.id),
   ]);
 
   return (
@@ -50,7 +52,7 @@ async function ProfileLoader() {
       <div className="rounded-[2rem] bg-white/85 p-6 shadow-sm ring-1 ring-plum-900/5 backdrop-blur sm:p-8">
         <p className="font-semibold text-plum-900">📸 Photos</p>
         <div className="mt-4">
-          <PhotosManager userId={user.id} photos={photos ?? []} />
+          <PhotosManager photos={photos} />
         </div>
       </div>
 
@@ -66,7 +68,7 @@ async function ProfileLoader() {
       />
 
       <div className="grid gap-6 sm:grid-cols-2">
-        <VerifyCard userId={user.id} status={account.verified ? "approved" : account.verification_status} />
+        <VerifyCard status={account.verified ? "approved" : account.verification_status} />
         <IncognitoToggle on={account.incognito} premium={Boolean(account.premium_until)} />
       </div>
 

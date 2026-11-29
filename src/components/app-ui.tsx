@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { photoUrl } from "@/lib/supabase/browser";
+import { photoUrl } from "@/lib/media";
 
 export function PageTitle({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children?: ReactNode }) {
   return (
@@ -22,7 +22,7 @@ export function Panel({ children, className = "" }: { children: ReactNode; class
 export function Avatar({ path, name, size = 56 }: { path: string | null; name: string | null; size?: number }) {
   return (
     <span className="relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-rose-100 font-semibold text-rose-600" style={{ width: size, height: size }}>
-      {path ? <Image src={photoUrl(path)} alt="" fill sizes={`${size}px`} className="object-cover" /> : (name?.charAt(0) ?? "♥")}
+      {path ? <Image src={photoUrl(path)} alt="" fill sizes={`${size}px`} className="object-cover" unoptimized /> : (name?.charAt(0) ?? "♥")}
     </span>
   );
 }
@@ -66,7 +66,8 @@ export function EmptyState({ icon, title, text, action }: { icon: string; title:
 export function ConfigNotice() {
   return (
     <Notice>
-      Supabase isn&apos;t connected yet, so this page has no data. Follow the Setup steps in <code>docs/WORKFLOW.md</code>.
+      The database isn&apos;t connected yet, so this page has no data. Add <code>DATABASE_URL</code> to <code>.env.local</code> and run{" "}
+      <code>npm run db:setup</code>.
     </Notice>
   );
 }

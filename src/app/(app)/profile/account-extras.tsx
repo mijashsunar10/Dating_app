@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
-import { setIncognitoAction, submitSelfieAction } from "@/lib/actions/app";
-import { createClient } from "@/lib/supabase/browser";
+import { setIncognitoAction } from "@/lib/actions/app";
 import type { Account } from "@/lib/account";
 
 // Selfie verification: the person uploads a selfie and our team compares it with their photos in the admin panel.
-export function VerifyCard({ userId, status }: { userId: string; status: Account["verification_status"] }) {
+export function VerifyCard({ status }: { status: Account["verification_status"] }) {
   const input = useRef<HTMLInputElement>(null);
   const [current, setCurrent] = useState(status);
   const [error, setError] = useState<string | null>(null);
@@ -18,11 +17,13 @@ export function VerifyCard({ userId, status }: { userId: string; status: Account
       return setError("Use a JPG, PNG or WebP photo under 5 MB.");
     }
     start(async () => {
-      const path = `${userId}/${crypto.randomUUID()}.${file.type.split("/")[1].replace("jpeg", "jpg")}`;
-      const { error: upErr } = await createClient().storage.from("selfies").upload(path, file, { contentType: file.type });
-      if (upErr) return setError("Upload failed. Please try again.");
-      const r = await submitSelfieAction(path);
-      if (!r.ok) return setError(r.error);
+      const body = new FormData();
+      body.append("file", file);
+      const res = await fetch("/api/upload?kind=selfie", { method: "POST", body });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        return setError(data.error ?? "Upload failed. Please try again.");
+      }
       setError(null);
       setCurrent("pending");
     });

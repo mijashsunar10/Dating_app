@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { boostAction, rewindAction, startChatAction, swipeAction } from "@/lib/actions/app";
-import { photoUrl } from "@/lib/supabase/browser";
+import { photoUrl } from "@/lib/media";
 import { COIN_COST, FREE } from "@/lib/catalog";
 import type { Account } from "@/lib/account";
 import { Panel, PremiumLink, Verified } from "@/components/app-ui";
@@ -125,7 +125,7 @@ export default function LiveDiscover({
                   fill
                   sizes="384px"
                   className="object-cover"
-                  priority
+                  priority unoptimized
                 />
                 {current.photos.length > 1 && (
                   <>
@@ -214,7 +214,7 @@ export default function LiveDiscover({
             <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {queue.slice(1).map((p) => (
                 <div key={p.id} className="relative aspect-[3/4] overflow-hidden rounded-3xl bg-rose-100 shadow-sm">
-                  <Image src={photoUrl(p.photos[0])} alt={p.name} fill sizes="200px" className="object-cover" />
+                  <Image src={photoUrl(p.photos[0])} alt={p.name} fill sizes="200px" className="object-cover" unoptimized />
                   <p className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-plum-900/75 to-transparent p-3 pt-10 text-sm font-semibold text-white">
                     {p.name}, {p.age} {p.verified && <Verified />}
                   </p>
@@ -299,7 +299,7 @@ export default function LiveDiscover({
         <div className="fixed inset-0 z-[60] grid place-items-center bg-plum-900/30 p-6 backdrop-blur-sm" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm rounded-[2rem] bg-white p-8 text-center shadow-2xl">
             <div className="mx-auto relative h-28 w-28 overflow-hidden rounded-full ring-4 ring-rose-100">
-              <Image src={photoUrl(match.person.photos[0])} alt="" fill sizes="112px" className="object-cover" />
+              <Image src={photoUrl(match.person.photos[0])} alt="" fill sizes="112px" className="object-cover" unoptimized />
             </div>
             <p className="mt-5 font-display text-3xl font-semibold italic text-plum-900">It&apos;s a match!</p>
             <p className="mt-2 text-plum-700">You and {match.person.name} like each other.</p>

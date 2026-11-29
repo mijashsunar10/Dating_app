@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { sendMessageAction, unlockChatAction } from "@/lib/actions/app";
-import { createClient } from "@/lib/supabase/browser";
+import { newMessagesAction, sendMessageAction, unlockChatAction } from "@/lib/actions/app";
 import { COIN_COST, FREE } from "@/lib/catalog";
 import { Avatar, PremiumLink, Verified } from "@/components/app-ui";
 import SafetyMenu from "@/components/safety-menu";
@@ -26,18 +25,23 @@ export default function ChatRoom({ me, detail, initial }: { me: string; detail: 
   const freeLeft = Math.max(0, FREE.messagesPerMatch - sent);
   const outOfFree = limited && freeLeft === 0;
 
-  // Live messages: the database only sends rows from chats this person is part of.
+  // New messages: ask the server every 3 seconds while the chat is open and visible.
+  const lastId = useRef(initial.at(-1)?.id ?? 0);
   useEffect(() => {
-    const supabase = createClient();
-    const channel = supabase
-      .channel(`match:${detail.match_id}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `match_id=eq.${detail.match_id}` }, (payload) => {
-        const m = payload.new as Message & { match_id: string };
-        setMessages((list) => (list.some((x) => x.id === m.id) ? list : [...list, { id: m.id, sender_id: m.sender_id, body: m.body, created_at: m.created_at }]));
-      })
-      .subscribe();
+    lastId.current = messages.at(-1)?.id ?? lastId.current;
+  }, [messages]);
+  useEffect(() => {
+    let stopped = false;
+    const tick = async () => {
+      if (document.hidden) return;
+      const r = await newMessagesAction(detail.match_id, lastId.current);
+      if (stopped || !r.ok || r.data.length === 0) return;
+      setMessages((list) => [...list, ...r.data.filter((m) => !list.some((x) => x.id === m.id))]);
+    };
+    const timer = setInterval(tick, 3000);
     return () => {
-      supabase.removeChannel(channel);
+      stopped = true;
+      clearInterval(timer);
     };
   }, [detail.match_id]);
 

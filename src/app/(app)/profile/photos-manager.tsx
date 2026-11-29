@@ -1,15 +1,26 @@
 "use client";
 
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import { addPhotoAction, removePhotoAction } from "@/lib/actions/app";
-import { createClient, photoUrl } from "@/lib/supabase/browser";
+import { removePhotoAction } from "@/lib/actions/app";
+import { photoUrl } from "@/lib/media";
 import { MAX_PHOTOS } from "@/lib/catalog";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-export default function PhotosManager({ userId, photos }: { userId: string; photos: { id: string; path: string }[] }) {
+async function uploadImage(kind: "photo" | "selfie", file: File): Promise<string | null> {
+  const body = new FormData();
+  body.append("file", file);
+  const res = await fetch(`/api/upload?kind=${kind}`, { method: "POST", body });
+  if (res.ok) return null;
+  const data = (await res.json().catch(() => ({}))) as { error?: string };
+  return data.error ?? "Upload failed. Please try again.";
+}
+
+export default function PhotosManager({ photos }: { photos: { id: string; path: string }[] }) {
+  const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -19,16 +30,9 @@ export default function PhotosManager({ userId, photos }: { userId: string; phot
     if (file.size > MAX_BYTES) return setError("Photos can be at most 5 MB.");
     setError(null);
     start(async () => {
-      const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-      const path = `${userId}/${crypto.randomUUID()}.${ext}`;
-      const supabase = createClient();
-      const { error: upErr } = await supabase.storage.from("photos").upload(path, file, { contentType: file.type });
-      if (upErr) return setError("Upload failed. Please try again.");
-      const r = await addPhotoAction(path);
-      if (!r.ok) {
-        await supabase.storage.from("photos").remove([path]);
-        setError(r.error);
-      }
+      const err = await uploadImage("photo", file);
+      if (err) return setError(err);
+      router.refresh();
     });
   }
 
@@ -37,7 +41,7 @@ export default function PhotosManager({ userId, photos }: { userId: string; phot
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
         {photos.map((p, i) => (
           <div key={p.id} className="group relative aspect-[3/4] overflow-hidden rounded-2xl bg-rose-100">
-            <Image src={photoUrl(p.path)} alt={`Photo ${i + 1}`} fill sizes="160px" className="object-cover" />
+            <Image src={photoUrl(p.path)} alt={`Photo ${i + 1}`} fill sizes="160px" className="object-cover" unoptimized />
             {i === 0 && <span className="absolute left-1.5 top-1.5 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-plum-800">Main</span>}
             <button
               type="button"

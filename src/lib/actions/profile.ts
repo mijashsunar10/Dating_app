@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { query } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 
 export type ProfileFields = {
@@ -49,10 +49,14 @@ export async function saveProfile(_prev: ProfileState, formData: FormData): Prom
   if (fields.city.length < 2 || fields.city.length > 60) return { error: "Enter your city.", fields };
   if (fields.bio.length > 500) return { error: "Bio can be at most 500 characters.", fields };
 
-  const supabase = await createClient();
-  // The profile row is created at sign-up; people may only update their own public fields.
-  const { error } = await supabase.from("profiles").update({ ...fields, bio: fields.bio || null }).eq("id", user.id);
-  if (error) return { error: "Couldn't save your profile. Please try again.", fields };
+  try {
+    await query(
+      "update profiles set display_name = $2, birthdate = $3, gender = $4, interested_in = $5, city = $6, bio = $7 where id = $1",
+      [user.id, fields.display_name, fields.birthdate, fields.gender, fields.interested_in, fields.city, fields.bio || null],
+    );
+  } catch {
+    return { error: "Couldn't save your profile. Please try again.", fields };
+  }
   revalidatePath("/profile");
   return { saved: true, fields };
 }

@@ -1,4 +1,4 @@
-// Rows returned by the database functions in supabase/migrations/0002_app.sql.
+// Rows returned by the database functions in db/schema.sql.
 
 export type MatchRow = {
   match_id: string;

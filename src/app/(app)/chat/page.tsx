@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
-import { supabaseConfigured } from "@/lib/supabase/env";
-import { Avatar, ConfigNotice, EmptyState, Notice, PageTitle, Verified } from "@/components/app-ui";
+import { query } from "@/lib/db";
+import { dbConfigured } from "@/lib/db";
+import { Avatar, ConfigNotice, EmptyState, PageTitle, Verified } from "@/components/app-ui";
 import type { MatchRow } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Chat — Amora" };
@@ -14,7 +14,7 @@ export default function ChatListPage() {
     <div className="max-w-3xl">
       <PageTitle title="Chat" subtitle="Your conversations." />
       <div className="mt-8">
-        {supabaseConfigured ? (
+        {dbConfigured ? (
           <Suspense fallback={<div className="h-80 animate-pulse rounded-[2rem] bg-white/60" />}>
             <Conversations />
           </Suspense>
@@ -27,11 +27,8 @@ export default function ChatListPage() {
 }
 
 async function Conversations() {
-  await requireUser("/chat");
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("my_matches");
-  if (error) return <Notice tone="error">Couldn&apos;t load your chats. Please refresh.</Notice>;
-  const rows = (data ?? []) as MatchRow[];
+  const user = await requireUser("/chat");
+  const rows = await query<MatchRow>("select * from my_matches($1)", [user.id]);
 
   if (rows.length === 0) {
     return (

@@ -31,7 +31,7 @@ All limits are enforced on the **server**, never only in the UI.
 ## 3. Tech stack
 
 - **Frontend:** the existing Next.js app (check `node_modules/next/dist/docs/` before writing code, see AGENTS.md). Website pages plus `/discover`, `/matches`, `/chat` and `/premium`.
-- **Backend (decided):** Supabase for the Postgres database, login, photo storage and realtime chat. Next.js API routes handle payments and the free/paid limits.
+- **Backend (decided):** our own PostgreSQL (managed in pgAdmin), with our own email/password login, photo uploads saved on the server, and chat that checks for new messages every 3 seconds. Works on cPanel or any Node.js host. (Supabase was tried first and dropped on 2026-11-29.)
 - **Payments:** eSewa test mode first (no real money), then Khalti. Every payment is checked server-side with Khalti or eSewa before Premium is turned on.
 - **Database tables:** users, profiles, photos, likes, matches, messages, subscriptions, payments, coin balances, reports and blocks.
 
@@ -64,26 +64,28 @@ All limits are enforced on the **server**, never only in the UI.
 
 ## 6. Open decisions
 
-- ~~Supabase, or our own server?~~ Supabase (decided 2026-11-29).
+- ~~Supabase, or our own server?~~ Our own PostgreSQL (decided 2026-11-29).
 - Are Rs 499/month and 3 free messages per match right, or should chat be fully paid after a match?
 
 ## 7. Setup
 
-1. Create a free project at https://supabase.com.
-2. In the SQL Editor, run `supabase/migrations/0001_profiles.sql`, then `0002_app.sql`.
-3. Copy `.env.example` to `.env.local` and fill in the URL, publishable key and secret key (Project Settings → API Keys).
-4. Authentication → URL Configuration: Site URL `http://localhost:3000`, and add `http://localhost:3000/auth/callback` to Redirect URLs.
-5. For quicker testing, turn off "Confirm email" (Authentication → Sign In / Providers → Email).
-6. `npm run dev`, then sign up at `/signup`.
-7. Make yourself admin: run the `update public.profiles set is_admin = true ...` line at the bottom of `0002_app.sql` with your email. Then open `/admin`.
+1. Make sure PostgreSQL is running (pgAdmin connects to it).
+2. Copy `.env.example` to `.env.local` and set `DATABASE_URL=postgres://postgres:YOUR_PASSWORD@localhost:5432/amora`.
+3. Run `npm run db:setup`. It creates the `amora` database and all tables (safe to run again).
+4. `npm run dev`, then sign up at `/signup`.
+5. Make yourself admin in pgAdmin's Query Tool:
+   `update profiles set is_admin = true where id = (select id from users where email = 'you@example.com');`
+   Then open `/admin`.
 
 **eSewa test payment:** works without any keys (eSewa's public test merchant). On the eSewa page use ID 9806800001, password Nepal@123, MPIN 1122, OTP 123456.
 **Khalti test payment:** add `KHALTI_SECRET_KEY` from https://test-admin.khalti.com.
-**Going live:** set `ESEWA_ENV=production` with your eSewa merchant code and secret, `KHALTI_ENV=production` with the live key, and `NEXT_PUBLIC_SITE_URL` to the real domain.
+**Going live:** set `ESEWA_ENV=production` with your eSewa merchant code and secret, `KHALTI_ENV=production` with the live key, and `NEXT_PUBLIC_SITE_URL` to the real domain. Back up the database and the `uploads` folder.
 
 ## 8. Where things are
 
-- Database, limits and prices: `supabase/migrations/0002_app.sql` (numbers must match `src/lib/catalog.ts`).
+- Database, limits and prices: `db/schema.sql` (numbers must match `src/lib/catalog.ts`).
+- Login and sessions: `src/lib/auth.ts`. Database connection: `src/lib/db.ts`.
+- Photo uploads: `src/app/api/upload/route.ts`, served by `src/app/media/[...path]/route.ts`, stored in `uploads/`.
 - Pages: `/discover`, `/matches`, `/chat`, `/chat/[id]`, `/premium`, `/profile`, `/admin`.
 - Payments: `src/lib/payments/` and `src/app/payment/` (every payment is confirmed with eSewa or Khalti on the server before anything is given).
 - Server actions: `src/lib/actions/`.

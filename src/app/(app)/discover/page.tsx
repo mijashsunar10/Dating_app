@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { profiles } from "@/lib/profiles";
-import { supabaseConfigured } from "@/lib/supabase/env";
+import { dbConfigured } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { getAccount } from "@/lib/account";
-import { createClient } from "@/lib/supabase/server";
+import { query } from "@/lib/db";
 import { EmptyState, Notice } from "@/components/app-ui";
 import DiscoverView from "./discover-view";
 import LiveDiscover, { type Person } from "./live-discover";
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 
 export default function DiscoverPage({ searchParams }: PageProps<"/discover">) {
   // Until Supabase is connected, show the demo profiles so the page still works.
-  if (!supabaseConfigured) return <DiscoverView profiles={profiles} />;
+  if (!dbConfigured) return <DiscoverView profiles={profiles} />;
   return (
     <Suspense fallback={<div className="h-[36rem] animate-pulse rounded-[2rem] bg-white/60" />}>
       <DiscoverLoader searchParams={searchParams} />
@@ -26,8 +26,8 @@ export default function DiscoverPage({ searchParams }: PageProps<"/discover">) {
 }
 
 async function DiscoverLoader({ searchParams }: { searchParams: PageProps<"/discover">["searchParams"] }) {
-  await requireUser("/discover");
-  const account = await getAccount();
+  const user = await requireUser("/discover");
+  const account = await getAccount(user.id);
 
   if (account.banned) return <Notice tone="error">Your account has been suspended.</Notice>;
   if (!account.profile_complete) {
@@ -54,15 +54,13 @@ async function DiscoverLoader({ searchParams }: { searchParams: PageProps<"/disc
     city: (one(sp.city) ?? "").trim().slice(0, 60),
   };
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("discover_profiles", {
-    p_min_age: premium ? filters.minAge : 18,
-    p_max_age: premium ? filters.maxAge : 99,
-    p_city: premium && filters.city ? filters.city : null,
-  });
-  if (error) return <Notice tone="error">Couldn&apos;t load profiles. Please refresh the page.</Notice>;
-
-  return <LiveDiscover people={(data ?? []) as Person[]} account={account} filters={filters} />;
+  const people = await query<Person>("select * from discover_profiles($1, $2, $3, $4)", [
+    user.id,
+    premium ? filters.minAge : 18,
+    premium ? filters.maxAge : 99,
+    premium && filters.city ? filters.city : null,
+  ]);
+  return <LiveDiscover people={people} account={account} filters={filters} />;
 }
 
 function clamp(n: number, min: number, max: number) {
