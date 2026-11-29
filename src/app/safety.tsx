@@ -39,13 +39,13 @@ export default function Safety() {
 
       <div className="mt-16 grid items-center gap-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
         {/* Phone: safety check-in */}
-        <div className="relative mx-auto w-full max-w-[20rem]">
+        <div className="relative mx-auto w-full max-w-[21rem]">
           {/* halo rings */}
           <div className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[30rem] w-[30rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-emerald-200/60" />
           <div className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[24rem] w-[24rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-br from-emerald-50 to-rose-50" />
 
           {/* floating chips */}
-          <div className="animate-float absolute -left-14 top-16 z-20 hidden items-center gap-2.5 rounded-2xl bg-white p-2.5 pr-4 shadow-xl shadow-plum-900/10 ring-1 ring-plum-900/5 sm:flex">
+          <div className="animate-float absolute -left-16 -top-12 z-20 hidden items-center gap-2.5 whitespace-nowrap rounded-2xl bg-white p-2.5 pr-4 shadow-xl shadow-plum-900/10 ring-1 ring-plum-900/5 sm:flex">
             <span className="relative h-9 w-9 overflow-hidden rounded-full ring-2 ring-emerald-200">
               <Image src={anisha} alt="" fill sizes="36px" className="object-cover" />
             </span>
@@ -54,7 +54,7 @@ export default function Safety() {
               <p className="text-[11px] text-emerald-600">● Live location on</p>
             </div>
           </div>
-          <div className="animate-float absolute -right-12 bottom-24 z-20 hidden items-center gap-2 rounded-2xl bg-white px-3.5 py-2.5 shadow-xl shadow-plum-900/10 ring-1 ring-plum-900/5 [animation-delay:1.5s] sm:flex">
+          <div className="animate-float absolute -right-12 -bottom-10 z-20 hidden items-center gap-2 whitespace-nowrap rounded-2xl bg-white px-3.5 py-2.5 shadow-xl shadow-plum-900/10 ring-1 ring-plum-900/5 [animation-delay:1.5s] sm:flex">
             <span className="grid h-7 w-7 place-items-center rounded-full bg-sky-500 text-xs text-white">✔</span>
             <p className="text-xs font-semibold text-plum-900">Aarav is verified</p>
           </div>
@@ -88,9 +88,9 @@ export default function Safety() {
                     <p className="text-[11px] text-plum-500">☕ Himalayan Java · Thamel</p>
                   </div>
                 </div>
-                <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
-                  <span className="rounded-lg bg-plum-50 px-2.5 py-1.5 font-medium text-plum-700">🕓 4:00 – 6:00 PM</span>
-                  <span className="rounded-lg bg-emerald-50 px-2.5 py-1.5 font-medium text-emerald-700">🛡 Shared w/ Anisha</span>
+                <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
+                  <span className="whitespace-nowrap rounded-lg bg-plum-50 px-2.5 py-1.5 font-medium text-plum-700">🕓 4:00 – 6:00 PM</span>
+                  <span className="whitespace-nowrap rounded-lg bg-emerald-50 px-2.5 py-1.5 font-medium text-emerald-700">🛡 Shared w/ Anisha</span>
                 </div>
               </div>
 
