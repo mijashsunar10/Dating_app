@@ -6,8 +6,8 @@ const env = Object.fromEntries(
   fs.readFileSync(".env.local", "utf8").split(/\r?\n/).filter((l) => /^[A-Z_]+=/.test(l))
     .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1).trim()]),
 );
-const url = new URL(env.DATABASE_URL ?? "");
-if (!env.DATABASE_URL) throw new Error("Add DATABASE_URL to .env.local first");
+if (!env.DATABASE_URL) throw new Error("Add DATABASE_URL to .env.local first (and save the file)");
+const url = new URL(env.DATABASE_URL);
 const dbName = url.pathname.slice(1) || "amora";
 
 const admin = new URL(url);
