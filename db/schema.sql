@@ -22,6 +22,16 @@ create table if not exists sessions (
 );
 create index if not exists sessions_user_idx on sessions (user_id);
 
+-- Password reset links. Only a hash of the token is stored; a link works once, for 1 hour.
+create table if not exists password_resets (
+  token_hash text primary key,
+  user_id uuid not null references users (id) on delete cascade,
+  expires_at timestamptz not null,
+  used_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists password_resets_user_idx on password_resets (user_id, created_at);
+
 create table if not exists profiles (
   id uuid primary key references users (id) on delete cascade,
   display_name text not null default '' check (char_length(display_name) <= 40),

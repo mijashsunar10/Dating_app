@@ -1,7 +1,9 @@
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import AuthForm from "./auth-form";
 
-export default function AuthCard({ mode, title, subtitle }: { mode: "login" | "signup"; title: string; subtitle: string }) {
+type Props = { title: string; subtitle: string } & ({ mode: "login" | "signup"; children?: never } | { mode?: never; children: ReactNode });
+
+export default function AuthCard({ mode, title, subtitle, children }: Props) {
   return (
     <main className="relative isolate flex flex-1 items-center justify-center overflow-clip px-6 py-16">
       <div className="pointer-events-none absolute inset-0 -z-10">
@@ -13,7 +15,7 @@ export default function AuthCard({ mode, title, subtitle }: { mode: "login" | "s
         <h1 className="mt-5 font-display text-3xl font-semibold tracking-tight text-plum-900">{title}</h1>
         <p className="mt-2 text-[15px] text-plum-700">{subtitle}</p>
         <Suspense fallback={<div className="mt-8 h-80 animate-pulse rounded-2xl bg-rose-50/60" />}>
-          <AuthForm mode={mode} />
+          {mode ? <AuthForm mode={mode} /> : children}
         </Suspense>
       </div>
     </main>

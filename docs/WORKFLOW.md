@@ -78,14 +78,27 @@ All limits are enforced on the **server**, never only in the UI.
    Then open `/admin`.
 
 **eSewa test payment:** works without any keys (eSewa's public test merchant). On the eSewa page use ID 9806800001, password Nepal@123, MPIN 1122, OTP 123456.
+**Emails (password reset):** without `SMTP_HOST` the email is printed in the `npm run dev` terminal. For real emails set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM` (Gmail: smtp.gmail.com, port 587, an app password).
 **Khalti test payment:** add `KHALTI_SECRET_KEY` from https://test-admin.khalti.com.
 **Going live:** set `ESEWA_ENV=production` with your eSewa merchant code and secret, `KHALTI_ENV=production` with the live key, and `NEXT_PUBLIC_SITE_URL` to the real domain. Back up the database and the `uploads` folder.
 
 ## 8. Where things are
 
 - Database, limits and prices: `db/schema.sql` (numbers must match `src/lib/catalog.ts`).
-- Login and sessions: `src/lib/auth.ts`. Database connection: `src/lib/db.ts`.
+- Login and sessions: `src/lib/auth.ts`. Password reset: `/forgot-password` and `/reset-password`, emails sent by `src/lib/mailer.ts`. Database connection: `src/lib/db.ts`.
 - Photo uploads: `src/app/api/upload/route.ts`, served by `src/app/media/[...path]/route.ts`, stored in `uploads/`.
 - Pages: `/discover`, `/matches`, `/chat`, `/chat/[id]`, `/premium`, `/profile`, `/admin`.
 - Payments: `src/lib/payments/` and `src/app/payment/` (every payment is confirmed with eSewa or Khalti on the server before anything is given).
 - Server actions: `src/lib/actions/`.
+
+## 9. Remaining features (after phase 9)
+
+| # | Feature | Status |
+|---|---|---|
+| 1 | Forgot or reset password | Done |
+| 2 | Phone sign-up | To do |
+| 3 | Caste and language filters | To do |
+| 4 | Share a date plan with a friend | To do |
+| 5 | Email verification at sign-up | To do |
+
+Khalti and eSewa stay in test mode for now.

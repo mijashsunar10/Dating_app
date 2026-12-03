@@ -25,7 +25,7 @@ export async function verifyPassword(password: string, stored: string) {
   return timingSafeEqual(expected, got);
 }
 
-const tokenHash = (token: string) => createHash("sha256").update(token).digest("hex");
+export const tokenHash = (token: string) => createHash("sha256").update(token).digest("hex");
 
 // Only a hash of the session token is stored, so a database leak doesn't expose live sessions.
 export async function startSession(userId: string) {

@@ -2,7 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { dbConfigured, query, queryOne } from "@/lib/db";
-import { endSession, hashPassword, safeNext, startSession, verifyPassword } from "@/lib/auth";
+import { randomBytes } from "node:crypto";
+import { endSession, hashPassword, safeNext, startSession, tokenHash, verifyPassword } from "@/lib/auth";
+import { sendMail } from "@/lib/mailer";
+import { siteOrigin } from "@/lib/site";
 
 export type AuthState = {
   error?: string;
@@ -55,6 +58,69 @@ export async function logIn(_prev: AuthState, formData: FormData): Promise<AuthS
   await query("delete from sessions where user_id = $1 and expires_at < now()", [user.id]);
   await startSession(user.id);
   redirect(next);
+}
+
+const RESET_MINUTES = 60;
+
+// Always gives the same answer, so nobody can use this form to find out who has an account.
+export async function requestPasswordReset(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const fields = { email };
+  if (!emailPattern.test(email) || email.length > 200) return { error: "Enter a valid email address.", fields };
+  if (!dbConfigured) return { error: notConfigured, fields };
+
+  const done = { message: `If an account uses ${email}, we've sent it a link to choose a new password. The link works for 1 hour.` };
+  const user = await queryOne<{ id: string }>("select id from users where email = $1", [email]);
+  if (!user) return done;
+
+  // At most one email every 2 minutes per account.
+  const recent = await queryOne("select 1 from password_resets where user_id = $1 and created_at > now() - interval '2 minutes'", [user.id]);
+  if (recent) return done;
+
+  const token = randomBytes(32).toString("base64url");
+  await query("delete from password_resets where user_id = $1 and (expires_at < now() or used_at is not null)", [user.id]);
+  await query(
+    `insert into password_resets (token_hash, user_id, expires_at) values ($1, $2, now() + make_interval(mins => $3))`,
+    [tokenHash(token), user.id, RESET_MINUTES],
+  );
+  const link = `${await siteOrigin()}/reset-password?token=${token}`;
+  try {
+    await sendMail({
+      to: email,
+      subject: "Reset your Amora password",
+      text: `Hi,\n\nSomeone asked to reset the password for your Amora account. To choose a new password, open this link:\n\n${link}\n\nThe link works once, for 1 hour. If you didn't ask for this, you can ignore this email; your password stays the same.\n\nAmora`,
+    });
+  } catch (err) {
+    console.error("Password reset email failed", err);
+    return { error: "We couldn't send the email right now. Please try again in a few minutes.", fields };
+  }
+  return done;
+}
+
+export async function resetPassword(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const token = String(formData.get("token") ?? "");
+  const password = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+
+  if (password.length < 8 || password.length > 200) return { error: "Password must be at least 8 characters." };
+  if (password !== confirm) return { error: "The two passwords don't match." };
+  if (!dbConfigured) return { error: notConfigured };
+
+  // Mark the link used in the same statement that checks it, so it can't be used twice.
+  const reset = await queryOne<{ user_id: string }>(
+    `update password_resets set used_at = now()
+     where token_hash = $1 and used_at is null and expires_at > now()
+     returning user_id`,
+    [tokenHash(token)],
+  );
+  if (!reset) return { error: "This reset link has expired or was already used. Ask for a new one." };
+
+  await query("update users set password_hash = $1 where id = $2", [await hashPassword(password), reset.user_id]);
+  // Sign out every device, then sign in here with the new password.
+  await query("delete from sessions where user_id = $1", [reset.user_id]);
+  await query("delete from password_resets where user_id = $1 and used_at is null", [reset.user_id]);
+  await startSession(reset.user_id);
+  redirect("/profile");
 }
 
 export async function logOut() {

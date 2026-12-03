@@ -48,6 +48,13 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
           placeholder={mode === "signup" ? "At least 8 characters" : "Your password"}
         />
       </label>
+      {mode === "login" && (
+        <p className="-mt-2 text-right text-sm">
+          <Link href="/forgot-password" className="font-semibold text-rose-600 hover:underline">
+            Forgot password?
+          </Link>
+        </p>
+      )}
       {mode === "signup" && (
         <label className="flex items-start gap-3 text-sm text-plum-700">
           <input name="adult" type="checkbox" required className="mt-0.5 h-4 w-4 accent-rose-500" />
