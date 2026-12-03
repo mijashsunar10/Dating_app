@@ -4,3 +4,15 @@ Placeholder demo photos, Unsplash License (free). Names shown in the app are fic
 - anisha.jpg   — Saket Krishnam — https://unsplash.com/photos/lDHNphcBKrI
 - aarav.jpg    — Lisa Marie Theck — https://unsplash.com/photos/nFcsOQHMXzU
 - rohan.jpg    — Ankit Rajbhandari — https://unsplash.com/photos/eGYIMvGkOIM
+- sita.jpg     — Lisa Marie Theck — https://unsplash.com/photos/stbGo5YsU3g
+- pooja.jpg    — sattar kazemi — https://unsplash.com/photos/y84Axyqauog
+- nisha.jpg    — Mathilda Khoo — https://unsplash.com/photos/vLR0YP_otCo
+- kritika.jpg  — Amrit Bhandari — https://unsplash.com/photos/b_ASfbC-Ze4
+- asmita.jpg   — Raju Kumar — https://unsplash.com/photos/5Z1PnwtCH7k
+- gita.jpg     — AJIN AJEESH — https://unsplash.com/photos/5gYOiWwMEyU
+- bikash.jpg   — Chandan Chaurasia — https://unsplash.com/photos/UQvPSwHupmQ
+- suman.jpg    — Nazir nazir — https://unsplash.com/photos/ea9QkJSIsAE
+- nabin.jpg    — Tashi Nyima — https://unsplash.com/photos/bCfxJ31Pt6E
+- sagar.jpg    — Subash Matheswaran — https://unsplash.com/photos/fAttWYtW53M
+- ram.jpg      — Wafiq Raza — https://unsplash.com/photos/QeIoU8CVGk0
+- dipesh.jpg   — Mohit Mehta — https://unsplash.com/photos/vXqv4hdWo0w

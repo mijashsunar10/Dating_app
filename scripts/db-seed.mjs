@@ -18,8 +18,6 @@ function hashPassword(pw) {
   return `scrypt$${salt.toString("base64")}$${scryptSync(pw, salt, 64).toString("base64")}`;
 }
 
-const women = ["srijana", "prakriti", "anisha"];
-const men = ["aarav", "rohan"];
 const cities = ["Kathmandu", "Lalitpur", "Bhaktapur", "Pokhara", "Chitwan"];
 const bios = [
   "Momo lover, weekend hiker, looking for someone to explore Nagarkot with.",
@@ -30,18 +28,19 @@ const bios = [
   "Gym, football and cooking dal bhat the right way.",
 ];
 
-// [name, gender, photo]
+// [name, gender, photo]: every person has their own photo in public/photos.
 const demo = [
   ["Srijana", "woman", "srijana"], ["Prakriti", "woman", "prakriti"], ["Anisha", "woman", "anisha"],
-  ["Sita", "woman", "srijana"], ["Pooja", "woman", "prakriti"], ["Nisha", "woman", "anisha"],
-  ["Kritika", "woman", "srijana"], ["Asmita", "woman", "prakriti"],
-  ["Aarav", "man", "aarav"], ["Rohan", "man", "rohan"], ["Bikash", "man", "aarav"],
-  ["Suman", "man", "rohan"], ["Nabin", "man", "aarav"], ["Sagar", "man", "rohan"],
+  ["Sita", "woman", "sita"], ["Pooja", "woman", "pooja"], ["Nisha", "woman", "nisha"],
+  ["Kritika", "woman", "kritika"], ["Asmita", "woman", "asmita"],
+  ["Aarav", "man", "aarav"], ["Rohan", "man", "rohan"], ["Bikash", "man", "bikash"],
+  ["Suman", "man", "suman"], ["Nabin", "man", "nabin"], ["Sagar", "man", "sagar"],
+  ["Dipesh", "man", "dipesh"],
 ];
 // Two accounts for you to log in with in two browsers and chat with each other.
 const testers = [
-  ["Test Ram", "man", "aarav", "ram@amora.test"],
-  ["Test Gita", "woman", "srijana", "gita@amora.test"],
+  ["Test Ram", "man", "ram", "ram@amora.test"],
+  ["Test Gita", "woman", "gita", "gita@amora.test"],
 ];
 
 const uploads = path.resolve(env.UPLOAD_DIR || "uploads", "photos");
