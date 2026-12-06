@@ -267,9 +267,12 @@ language plpgsql as $$
 declare
   me profiles;
   premium boolean;
+  free_left int;
 begin
   select * into me from profiles p where p.id = require_active_user(me_id);
   premium := is_premium(me.id);
+  -- Free users see 5 people a day in total: whoever they already swiped today counts.
+  free_left := case when premium then 60 else greatest(0, 5 - (select count(*) from swipes where swiper_id = me.id and created_at >= today_np())::int) end;
   if not premium then p_min_age := 18; p_max_age := 99; p_city := null; end if; -- filters are Premium
 
   return query
@@ -293,17 +296,17 @@ begin
     from candidates c where c.photos is not null
     order by rn limit 60
   )
-  -- Free users get the first 5 in full; the rest come back empty and show blurred.
+  -- Free users get what's left of their 5 a day in full; the rest come back empty and show blurred.
   select
-    case when r.rn > 5 and not premium then null else r.id end,
-    case when r.rn > 5 and not premium then null else r.display_name end,
-    case when r.rn > 5 and not premium then null else r.age end,
-    case when r.rn > 5 and not premium then null else r.city end,
-    case when r.rn > 5 and not premium then null else r.bio end,
-    case when r.rn > 5 and not premium then null else r.photos end,
-    case when r.rn > 5 and not premium then false else r.verified end,
-    case when r.rn > 5 and not premium then false else r.boosted end,
-    r.rn > 5 and not premium
+    case when r.rn > free_left then null else r.id end,
+    case when r.rn > free_left then null else r.display_name end,
+    case when r.rn > free_left then null else r.age end,
+    case when r.rn > free_left then null else r.city end,
+    case when r.rn > free_left then null else r.bio end,
+    case when r.rn > free_left then null else r.photos end,
+    case when r.rn > free_left then false else r.verified end,
+    case when r.rn > free_left then false else r.boosted end,
+    r.rn > free_left
   from ranked r order by r.rn;
 end;
 $$;
