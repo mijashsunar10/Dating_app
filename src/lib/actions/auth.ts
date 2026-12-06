@@ -3,7 +3,9 @@
 import { redirect } from "next/navigation";
 import { dbConfigured, query, queryOne } from "@/lib/db";
 import { randomBytes } from "node:crypto";
-import { endSession, hashPassword, safeNext, startSession, tokenHash, verifyPassword } from "@/lib/auth";
+import { rm } from "node:fs/promises";
+import { uploadPath } from "@/lib/uploads";
+import { endSession, getCurrentUser, hashPassword, safeNext, startSession, tokenHash, verifyPassword } from "@/lib/auth";
 import { sendMail } from "@/lib/mailer";
 import { siteOrigin } from "@/lib/site";
 
@@ -126,4 +128,22 @@ export async function resetPassword(_prev: AuthState, formData: FormData): Promi
 export async function logOut() {
   if (dbConfigured) await endSession();
   redirect("/");
+}
+
+// Deletes the signed-in account for good: database rows (everything cascades from users) and uploaded photos and selfie.
+export async function deleteAccount(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  const password = String(formData.get("password") ?? "");
+  if (formData.get("confirm") !== "DELETE") return { error: "Type DELETE to confirm." };
+
+  const row = await queryOne<{ password_hash: string }>("select password_hash from users where id = $1", [user.id]);
+  if (!row || !(await verifyPassword(password, row.password_hash))) return { error: "Wrong password." };
+
+  await query("delete from users where id = $1", [user.id]);
+  for (const bucket of ["photos", "selfies"] as const) {
+    await rm(uploadPath(bucket, user.id), { recursive: true, force: true }).catch(() => {});
+  }
+  await endSession();
+  redirect("/?deleted=1");
 }

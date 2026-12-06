@@ -10,6 +10,7 @@ import { ConfigNotice, Notice } from "@/components/app-ui";
 import ProfileForm from "./profile-form";
 import PhotosManager from "./photos-manager";
 import { IncognitoToggle, VerifyCard } from "./account-extras";
+import DeleteAccount from "./delete-account";
 
 export const metadata: Metadata = { title: "My profile — Amora" };
 
@@ -88,6 +89,10 @@ async function ProfileLoader() {
             </button>
           </form>
         </div>
+      </div>
+
+      <div className="px-2">
+        <DeleteAccount />
       </div>
     </div>
   );
