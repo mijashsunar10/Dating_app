@@ -87,7 +87,7 @@ All limits are enforced on the **server**, never only in the UI.
 - Database, limits and prices: `db/schema.sql` (numbers must match `src/lib/catalog.ts`).
 - Login and sessions: `src/lib/auth.ts`. Password reset: `/forgot-password` and `/reset-password`, emails sent by `src/lib/mailer.ts`. Database connection: `src/lib/db.ts`.
 - Photo uploads: `src/app/api/upload/route.ts`, served by `src/app/media/[...path]/route.ts`, stored in `uploads/`.
-- Pages: `/discover`, `/matches`, `/chat`, `/chat/[id]`, `/premium`, `/profile`, `/admin`.
+- Pages: `/explore` (main header), `/privacy`, `/terms`, `/discover`, `/matches`, `/chat`, `/chat/[id]`, `/premium`, `/profile`, `/admin`.
 - Payments: `src/lib/payments/` and `src/app/payment/` (every payment is confirmed with eSewa or Khalti on the server before anything is given).
 - Server actions: `src/lib/actions/`.
 
@@ -99,6 +99,15 @@ All limits are enforced on the **server**, never only in the UI.
 | 2 | Phone sign-up | To do |
 | 3 | Caste and language filters | To do |
 | 4 | Share a date plan with a friend | To do |
-| 5 | Email verification at sign-up | To do |
+| 5 | Email verification at sign-up | Done |
+
+| 6 | Privacy and Terms pages, Delete my account | Done |
+| 7 | Rate limits on login, sign-up and password reset | Done |
+| 8 | Explore page in the main header | Done |
+| 9 | cPanel deploy (`server.js`, `docs/DEPLOY-CPANEL.md`) | Done |
 
 Khalti and eSewa stay in test mode for now.
+
+## 10. Going live
+
+Follow `docs/DEPLOY-CPANEL.md`. Never run `db:seed` on the live database (it refuses); `db:clear-demo` removes demo accounts.

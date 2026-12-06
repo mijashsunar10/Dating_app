@@ -15,6 +15,10 @@ const transport = host
 
 export async function sendMail({ to, subject, text }: { to: string; subject: string; text: string }) {
   if (!transport) {
+    // On the live site an email that only reaches the server log is lost: fail loudly so it gets fixed.
+    if (process.env.NODE_ENV === "production" && !/localhost/.test(process.env.NEXT_PUBLIC_SITE_URL || "localhost")) {
+      throw new Error("SMTP_HOST is not set, so emails can't be sent. Add the SMTP settings.");
+    }
     console.log(`\n──── Email (SMTP not set up, so it's shown here) ────\nTo: ${to}\nSubject: ${subject}\n\n${text}\n────────────────────────────────────────────\n`);
     return;
   }

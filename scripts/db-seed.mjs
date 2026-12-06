@@ -11,6 +11,11 @@ const env = Object.fromEntries(
     .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1).trim()]),
 );
 if (!env.DATABASE_URL) throw new Error("Add DATABASE_URL to .env.local first (and save the file)");
+// Demo people must never reach the live site.
+const site = env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || "";
+if ((process.env.NODE_ENV === "production" || (site && !/localhost|127\.0\.0\.1/.test(site))) && !process.argv.includes("--force")) {
+  throw new Error("db:seed adds demo users and is for local testing only. Refusing to run against a live site.");
+}
 
 const PASSWORD = "test1234";
 function hashPassword(pw) {

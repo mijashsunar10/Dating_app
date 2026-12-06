@@ -12,14 +12,20 @@ const dbName = url.pathname.slice(1) || "amora";
 
 const admin = new URL(url);
 admin.pathname = "/postgres";
-const c1 = new pg.Client({ connectionString: admin.toString() });
-await c1.connect();
-const exists = await c1.query("select 1 from pg_database where datname = $1", [dbName]);
-if (!exists.rowCount) {
-  await c1.query(`create database "${dbName.replace(/"/g, "")}"`);
-  console.log(`Created database ${dbName}`);
+// On cPanel the database is made in the cPanel "PostgreSQL Databases" page and the user can't reach
+// the "postgres" database, so creating it here is only tried when that works (local pgAdmin).
+try {
+  const c1 = new pg.Client({ connectionString: admin.toString() });
+  await c1.connect();
+  const exists = await c1.query("select 1 from pg_database where datname = $1", [dbName]);
+  if (!exists.rowCount) {
+    await c1.query(`create database "${dbName.replace(/"/g, "")}"`);
+    console.log(`Created database ${dbName}`);
+  }
+  await c1.end();
+} catch {
+  console.log(`Skipping database creation (no access to "postgres"); using existing database ${dbName}`);
 }
-await c1.end();
 
 const c2 = new pg.Client({ connectionString: url.toString() });
 await c2.connect();
