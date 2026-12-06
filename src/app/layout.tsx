@@ -18,7 +18,7 @@ const fraunces = Fraunces({
 export const metadata: Metadata = {
   title: "Amora — Real people. Real connections.",
   description:
-    "Meet verified singles near you. Smart matching, video dates and safety tools built in.",
+    "Meet verified singles near you. Selfie-verified profiles, private chat and safety tools built in.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

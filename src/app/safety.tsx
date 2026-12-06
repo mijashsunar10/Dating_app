@@ -5,12 +5,12 @@ import aarav from "../../public/photos/aarav.jpg";
 import anisha from "../../public/photos/anisha.jpg";
 
 const features = [
-  { icon: "📸", title: "Selfie verification", text: "Every profile is matched against a live selfie. No catfish, no bots.", tint: "bg-rose-50" },
-  { icon: "🛡️", title: "Share your date", text: "Send the time, place and match to a friend in one tap.", tint: "bg-emerald-50" },
-  { icon: "🚨", title: "Emergency SOS", text: "Hold to alert your trusted contacts with your live location.", tint: "bg-orange-50" },
-  { icon: "🔒", title: "Your number stays private", text: "Chat, call and video inside Amora. Share your number only when you want.", tint: "bg-plum-50" },
-  { icon: "🚫", title: "Block & report", text: "Reviewed by a real person within 24 hours. Repeat offenders are banned.", tint: "bg-sky-50" },
-  { icon: "👀", title: "You choose who sees you", text: "Hide from your contacts, pause your profile or go incognito anytime.", tint: "bg-amber-50" },
+  { icon: "📸", title: "Selfie verification", text: "Our team checks your selfie against your photos. Verified profiles get a blue tick.", tint: "bg-rose-50" },
+  { icon: "🛡️", title: "Tell a friend", text: "Before a first date, tell a friend where you are going and who you are meeting.", tint: "bg-emerald-50" },
+  { icon: "☕", title: "Meet in public", text: "Pick a busy café for the first meeting and get there on your own.", tint: "bg-orange-50" },
+  { icon: "🔒", title: "Your number stays private", text: "Chat inside Amora. Share your number only when you want.", tint: "bg-plum-50" },
+  { icon: "🚫", title: "Block & report", text: "Every report is reviewed by a real person. Repeat offenders are banned.", tint: "bg-sky-50" },
+  { icon: "👀", title: "You choose who sees you", text: "Block anyone, or go incognito with Premium so only people you like see you.", tint: "bg-amber-50" },
 ];
 
 const trust = ["Women-led safety team", "24/7 support in Nepali & English", "Data stored securely", "Made in Nepal"];
@@ -85,7 +85,7 @@ export default function Safety() {
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-plum-900">Date with Aarav</p>
-                    <p className="text-[11px] text-plum-500">☕ Himalayan Java · Thamel</p>
+                    <p className="text-[11px] text-plum-500">☕ Café · Thamel</p>
                   </div>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
@@ -107,7 +107,7 @@ export default function Safety() {
               <p className="mt-2 text-center text-[11px] text-plum-500">Next check-in at 5:00 PM</p>
 
               <div className="mt-4 flex items-center justify-center gap-2 rounded-2xl bg-rose-50 py-2.5 text-xs font-semibold text-rose-600">
-                🚨 Hold for SOS
+                🚨 Date check-in & SOS · coming soon
               </div>
             </div>
           </div>

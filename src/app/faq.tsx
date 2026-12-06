@@ -1,19 +1,19 @@
 const faqs = [
   {
     q: "Is Amora free to use?",
-    a: "Yes. Creating a profile, swiping, matching and chatting are all free. Amora Premium adds extras like seeing who liked you and unlimited rewinds, but you never need it to find a match.",
+    a: "Joining is free, and every day you can see and like 5 people for free. To see everyone and to chat with your matches, go Premium (Rs 499 a month) or unlock a single chat with coins. You can pay with eSewa or Khalti.",
   },
   {
     q: "How does photo verification work?",
-    a: "You take a quick live selfie and we compare it to your profile photos. Once it matches, you get the blue ✔ badge so others know you're real. It takes under a minute.",
+    a: "You upload a selfie and a member of our team compares it to your profile photos. Once it matches, you get the blue ✔ badge so others know you're real.",
   },
   {
     q: "Will my phone number be shown to matches?",
-    a: "Never. Chats, voice calls and video dates all happen inside Amora. You decide if and when to share your number.",
+    a: "Never. Chats happen inside Amora, so you decide if and when to share your number.",
   },
   {
     q: "Can I hide my profile from people I know?",
-    a: "Yes. You can hide from your contacts, block specific people, pause your profile or go incognito so only people you like can see you.",
+    a: "Yes. You can block specific people, or go incognito (Premium) so only people you like can see you.",
   },
   {
     q: "Is Amora only for people in Nepal?",
@@ -21,7 +21,7 @@ const faqs = [
   },
   {
     q: "What should I do if someone makes me uncomfortable?",
-    a: "Tap Report on their profile or chat. A real person from our safety team reviews every report within 24 hours, and you can block them instantly.",
+    a: "Tap Report on their profile or chat. A real person from our team reviews every report, and you can block them instantly.",
   },
 ];
 

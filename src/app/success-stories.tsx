@@ -15,10 +15,10 @@ const timeline = [
 ];
 
 const stats = [
-  { value: "12k+", label: "Couples formed" },
-  { value: "500k+", label: "Verified singles" },
-  { value: "4.9★", label: "App store rating" },
-  { value: "77", label: "Districts covered" },
+  { value: "5 a day", label: "Free profiles" },
+  { value: "✔ Selfie", label: "Verified profiles" },
+  { value: "Rs 499", label: "Premium per month" },
+  { value: "eSewa · Khalti", label: "Pay the Nepali way" },
 ];
 
 export default function SuccessStories() {
@@ -44,8 +44,8 @@ export default function SuccessStories() {
           Now they say forever.
         </h2>
         <p className="mt-4 text-lg text-plum-700">
-          Real couples, real chiya dates. Here&apos;s how a swipe turned into
-          something more.
+          Example stories to show how a swipe can turn into something more.
+          Real member stories are coming soon.
         </p>
       </div>
 
@@ -140,8 +140,8 @@ export default function SuccessStories() {
           a={anisha}
           names="Anisha"
           meta="Kathmandu"
-          chip="Double Date"
-          quote="Went on a double date with my bestie — she found her guy, I found my person. Best Saturday ever."
+          chip="First chiya"
+          quote="One like, one chiya in Jhamsikhel, and a conversation that didn't stop. Best Saturday ever."
         />
 
         {/* Your story CTA */}

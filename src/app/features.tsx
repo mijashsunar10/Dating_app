@@ -6,7 +6,7 @@ import anisha from "../../public/photos/anisha.jpg";
 import aarav from "../../public/photos/aarav.jpg";
 import rohan from "../../public/photos/rohan.jpg";
 
-const ribbon = ["Real people", "Photo-verified", "Made in Nepal", "Video dates", "Chiya dates", "Zero bots", "Safe by design", "Say Namaste"];
+const ribbon = ["Real people", "Photo-verified", "Made in Nepal", "eSewa & Khalti", "Chiya dates", "Zero bots", "Safe by design", "Say Namaste"];
 
 export default function Features() {
   return (
@@ -37,46 +37,38 @@ export default function Features() {
         </div>
 
         <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {/* Double date */}
-          <FeatureCard photo={srijana} chip="👯 Double Date" title="Bring your bestie" text="Pair up with a friend and match with another duo.">
-            <div className="flex items-center gap-2 rounded-2xl bg-white/95 p-2.5 pr-3 shadow-lg">
-              <Duo a={srijana} b={anisha} />
-              <span className="text-love text-lg">♥</span>
-              <Duo a={rohan} b={aarav} />
-              <span className="ml-auto text-[11px] font-bold text-plum-900">It&apos;s a match!</span>
-            </div>
-          </FeatureCard>
-
-          {/* Vibe match */}
-          <FeatureCard photo={prakriti} chip="🎧 Vibe Match" title="Good taste" text="Match on music, food and weekend plans — not just photos.">
+          {/* Super Like */}
+          <FeatureCard photo={srijana} chip="⭐ Super Like" title="Stand out" text="Send a Super Like with coins so they see you first.">
             <div className="flex items-center gap-3 rounded-2xl bg-white/95 p-2.5 shadow-lg">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-love text-white">♫</span>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sky-500 text-lg text-white">★</span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-bold text-plum-900">12 songs in common</p>
-                <p className="text-[11px] text-plum-500">Same playlist, same vibe</p>
+                <p className="truncate text-xs font-bold text-plum-900">Srijana Super Liked you</p>
+                <p className="text-[11px] text-plum-500">5 coins · shown first</p>
               </div>
-              <span className="flex h-5 items-end gap-[3px]">
-                {[0, 1, 2, 3].map((i) => (
-                  <span key={i} className="animate-eq w-[3px] rounded-full bg-rose-500" style={{ animationDelay: `${i * 150}ms` }} />
-                ))}
-              </span>
             </div>
           </FeatureCard>
 
-          {/* Video date */}
-          <FeatureCard photo={anisha} chip="🎥 Video Date" title="See the spark" text="Meet face to face in the app. Your number stays private.">
-            <div className="flex items-end justify-between">
-              <span className="flex items-center gap-1.5 rounded-full bg-black/40 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" /> Live · 04:12
-              </span>
-              <span className="relative h-24 w-[4.5rem] overflow-hidden rounded-2xl shadow-xl ring-2 ring-white">
-                <Image src={aarav} alt="" fill sizes="72px" className="object-cover" />
-              </span>
+          {/* Boost */}
+          <FeatureCard photo={prakriti} chip="⚡ Boost" title="Be seen" text="Boost your profile to the top of Explore for 30 minutes.">
+            <div className="flex items-center gap-3 rounded-2xl bg-white/95 p-2.5 shadow-lg">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-love text-white">⚡</span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-bold text-plum-900">Boosted · 29 min left</p>
+                <p className="text-[11px] text-plum-500">Top of Explore near you</p>
+              </div>
+            </div>
+          </FeatureCard>
+
+          {/* Chat */}
+          <FeatureCard photo={anisha} chip="💬 Chat" title="Talk privately" text="Chat with your matches inside the app. Your number stays private.">
+            <div className="space-y-1.5">
+              <p className="ml-auto w-fit rounded-2xl rounded-br-md bg-love px-3 py-1.5 text-xs font-medium text-white shadow">Chiya this weekend? ☕</p>
+              <p className="w-fit rounded-2xl rounded-bl-md bg-white/95 px-3 py-1.5 text-xs font-medium text-plum-900 shadow">Saturday works! 😊</p>
             </div>
           </FeatureCard>
 
           {/* Verified */}
-          <FeatureCard photo={rohan} chip="✔ Verified" title="Real ones only" text="Every profile passes a live selfie check. No bots.">
+          <FeatureCard photo={rohan} chip="✔ Verified" title="Real ones only" text="Selfie-checked profiles get a blue tick, so you know who is real.">
             <div className="flex items-center gap-3 rounded-2xl bg-white/95 p-2.5 shadow-lg">
               <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full ring-2 ring-sky-400">
                 <Image src={rohan} alt="" fill sizes="40px" className="object-cover" />
@@ -86,7 +78,7 @@ export default function Features() {
                 <p className="text-xs font-bold text-plum-900">
                   Rohan <span className="text-sky-500">✔</span>
                 </p>
-                <p className="text-[11px] text-plum-500">Selfie + ID verified</p>
+                <p className="text-[11px] text-plum-500">Selfie verified</p>
               </div>
             </div>
           </FeatureCard>

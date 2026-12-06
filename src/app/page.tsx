@@ -28,7 +28,7 @@ export default function Home() {
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
             </span>
-            3,240 singles online near you
+            Verified singles across Nepal
           </span>
 
           <h1 className="mt-7 font-display text-[3.25rem] font-semibold leading-[1.02] tracking-tight text-plum-900 sm:text-7xl xl:text-[5.25rem]">
@@ -46,10 +46,9 @@ export default function Home() {
               Start matching — it&apos;s free
               <span className="transition group-hover:translate-x-1">→</span>
             </Link>
-            <a href="#" className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-4 text-base font-semibold text-plum-900 shadow-sm ring-1 ring-plum-900/10 transition hover:ring-plum-900/20">
-              <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current" aria-hidden><path d="M16.37 12.6c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.72-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.87-.76-1.47.02-2.83.86-3.59 2.18-1.53 2.66-.39 6.6 1.1 8.75.73 1.05 1.6 2.24 2.73 2.2 1.1-.05 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.13.84-1.22 1.18-2.4 1.2-2.46-.03-.01-2.3-.88-2.32-3.5zM14.2 6.14c.6-.74 1.01-1.75.9-2.77-.87.04-1.93.58-2.55 1.31-.56.65-1.05 1.69-.92 2.69.97.07 1.96-.49 2.57-1.23z"/></svg>
-              Get the app
-            </a>
+            <Link href="/how-it-works" className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-4 text-base font-semibold text-plum-900 shadow-sm ring-1 ring-plum-900/10 transition hover:ring-plum-900/20">
+              How it works
+            </Link>
           </div>
 
           <div className="mt-9 flex items-center justify-center gap-4 lg:justify-start">
@@ -62,9 +61,9 @@ export default function Home() {
             </div>
             <div className="text-left text-sm">
               <p className="font-semibold text-plum-900">
-                <span className="text-gold">★★★★★</span> 4.9
+                5 profiles free every day
               </p>
-              <p className="text-plum-500">Loved by 500k+ singles</p>
+              <p className="text-plum-500">Pay with eSewa or Khalti to see everyone</p>
             </div>
           </div>
 
