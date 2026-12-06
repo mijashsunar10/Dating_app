@@ -47,6 +47,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   if (!user) return { error: "Couldn't create your account. Please try again.", fields };
   await recordHit(ipKey);
   await startSession(user.id);
+  await sendVerificationEmail(user.id, email).catch((err) => console.error("Verification email failed", err));
   redirect(next);
 }
 
@@ -131,7 +132,11 @@ export async function resetPassword(_prev: AuthState, formData: FormData): Promi
   );
   if (!reset) return { error: "This reset link has expired or was already used. Ask for a new one." };
 
-  await query("update users set password_hash = $1 where id = $2", [await hashPassword(password), reset.user_id]);
+  // Opening the reset email also proves the address is theirs.
+  await query("update users set password_hash = $1, email_verified_at = coalesce(email_verified_at, now()) where id = $2", [
+    await hashPassword(password),
+    reset.user_id,
+  ]);
   // Sign out every device, then sign in here with the new password.
   await query("delete from sessions where user_id = $1", [reset.user_id]);
   await query("delete from password_resets where user_id = $1 and used_at is null", [reset.user_id]);
@@ -165,4 +170,46 @@ export async function deleteAccount(_prev: AuthState, formData: FormData): Promi
   }
   await endSession();
   redirect("/?deleted=1");
+}
+
+// ── Email check ──
+const VERIFY_HOURS = 48;
+
+async function sendVerificationEmail(userId: string, email: string) {
+  const token = randomBytes(32).toString("base64url");
+  await query("delete from email_verifications where user_id = $1", [userId]);
+  await query("insert into email_verifications (token_hash, user_id, expires_at) values ($1, $2, now() + make_interval(hours => $3))", [
+    tokenHash(token),
+    userId,
+    VERIFY_HOURS,
+  ]);
+  const link = `${await siteOrigin()}/verify-email?token=${token}`;
+  await sendMail({
+    to: email,
+    subject: "Confirm your email for Amora",
+    text: `Namaste!
+
+Thanks for joining Amora. Please confirm your email by opening this link:
+
+${link}
+
+The link works for ${VERIFY_HOURS} hours. If you didn't create an Amora account, you can ignore this email.
+
+Amora`,
+  });
+}
+
+export async function resendVerification(): Promise<AuthState> {
+  const user = await getCurrentUser();
+  if (!user) return { error: "Please log in again." };
+  const key = `verify:user:${user.id}`;
+  if (await isLimited(key, 3, 60)) return { error: "We've sent a few already. Check your spam folder, or try again in an hour." };
+  await recordHit(key);
+  try {
+    await sendVerificationEmail(user.id, user.email);
+  } catch (err) {
+    console.error("Verification email failed", err);
+    return { error: "We couldn't send the email right now. Please try again in a few minutes." };
+  }
+  return { message: `Sent! Check ${user.email} (and the spam folder).` };
 }

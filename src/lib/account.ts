@@ -13,6 +13,7 @@ export type Account = {
   incognito: boolean;
   is_admin: boolean;
   banned: boolean;
+  email_verified: boolean;
 };
 
 // Premium status, coins and limits for the signed-in user.

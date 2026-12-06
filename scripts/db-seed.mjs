@@ -53,7 +53,7 @@ const old = await db.query("delete from users where email like '%@amora.test' re
 for (const { id } of old.rows) fs.rmSync(path.join(uploads, id), { recursive: true, force: true });
 
 async function makeUser(name, gender, photo, email, i) {
-  const { rows } = await db.query("insert into users (email, password_hash) values ($1, $2) returning id", [email, hashPassword(PASSWORD)]);
+  const { rows } = await db.query("insert into users (email, password_hash, email_verified_at) values ($1, $2, now()) returning id", [email, hashPassword(PASSWORD)]);
   const id = rows[0].id;
   const age = 21 + (i % 10);
   await db.query(

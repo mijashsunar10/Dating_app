@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { BottomNav, SideNav } from "./app-nav";
+import EmailBanner from "./email-banner";
 
 // Shared shell for the signed-in app (Discover, Matches, Chat, Premium, Profile, Admin).
 // The (app) route group keeps these pages out of the landing page layout without changing their URLs.
@@ -20,7 +21,12 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             </Suspense>
           </div>
         </aside>
-        <main className="min-w-0 flex-1">{children}</main>
+        <main className="min-w-0 flex-1">
+          <Suspense fallback={null}>
+            <EmailBanner />
+          </Suspense>
+          {children}
+        </main>
       </div>
 
       <Suspense fallback={<BottomNav pathname="" />}>

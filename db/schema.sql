@@ -13,6 +13,16 @@ create table if not exists users (
   password_hash text not null,
   created_at timestamptz not null default now()
 );
+-- Email check: accounts that existed before this column was added count as verified.
+alter table users add column if not exists email_verified_at timestamptz default now();
+alter table users alter column email_verified_at drop default;
+
+create table if not exists email_verifications (
+  token_hash text primary key,
+  user_id uuid not null references users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null
+);
 
 create table if not exists sessions (
   token_hash text primary key,
@@ -217,6 +227,13 @@ begin
 end;
 $$;
 
+-- Liking and chatting need a confirmed email, so throwaway accounts can't spam people.
+create or replace function require_verified_email(me uuid) returns void language plpgsql stable as $$
+begin
+  if exists (select 1 from users where id = me and email_verified_at is null) then raise exception 'email_not_verified'; end if;
+end;
+$$;
+
 -- Called after eSewa or Khalti confirms a payment. Safe to call twice.
 create or replace function fulfill_payment(p_payment uuid, p_ref text) returns boolean language plpgsql as $$
 declare
@@ -262,7 +279,8 @@ begin
     'verification_status', p.verification_status,
     'incognito', p.incognito,
     'is_admin', p.is_admin,
-    'banned', p.banned
+    'banned', p.banned,
+    'email_verified', (select email_verified_at is not null from users where id = me)
   );
 end;
 $$;
@@ -323,6 +341,7 @@ declare
   me uuid := require_active_user(me_id);
   v_match uuid;
 begin
+  perform require_verified_email(me);
   if p_kind not in ('like', 'pass', 'super') or p_target = me then raise exception 'bad_request'; end if;
   if not exists (select 1 from profiles where id = p_target and not banned) or is_blocked(me, p_target) then raise exception 'not_found'; end if;
 
@@ -365,6 +384,7 @@ declare
   me uuid := require_active_user(me_id);
   v_match uuid;
 begin
+  perform require_verified_email(me);
   if not is_premium(me) then raise exception 'premium_required'; end if;
   if p_target = me or not exists (select 1 from profiles where id = p_target and not banned) or is_blocked(me, p_target) then
     raise exception 'not_found';
@@ -388,6 +408,7 @@ declare
   other uuid;
   v_id bigint;
 begin
+  perform require_verified_email(me);
   select * into m from matches where id = p_match;
   if m.id is null or me not in (m.user_a, m.user_b) then raise exception 'not_found'; end if;
   other := case when m.user_a = me then m.user_b else m.user_a end;

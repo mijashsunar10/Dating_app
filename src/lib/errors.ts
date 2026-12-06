@@ -9,6 +9,7 @@ const messages: Record<string, string> = {
   blocked: "You can't message this person.",
   banned: "Your account has been suspended. Contact support if you think this is a mistake.",
   not_signed_in: "Your session ended. Please log in again.",
+  email_not_verified: "Confirm your email first: open the link we sent you, or send a new one from the banner at the top.",
   not_found: "That person or chat isn't available any more.",
 };
 
