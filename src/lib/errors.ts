@@ -1,7 +1,7 @@
 // Turns the error codes raised in the database functions into messages people can act on.
 const messages: Record<string, string> = {
-  daily_swipe_limit: "You've used your 25 free swipes for today. Go Premium for unlimited swipes, or come back tomorrow.",
-  free_message_limit: "You've sent your 3 free messages in this chat. Go Premium, or unlock this chat with 20 coins.",
+  daily_swipe_limit: "You've seen your 5 free profiles for today. Go Premium for unlimited swipes, or come back tomorrow.",
+  free_message_limit: "Chat is for paid members. Go Premium, or unlock this chat with 20 coins.",
   not_enough_coins: "You don't have enough coins. Buy more on the Premium page.",
   premium_required: "This is a Premium feature.",
   nothing_to_rewind: "Only your last pass can be undone.",

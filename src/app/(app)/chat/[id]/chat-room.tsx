@@ -128,7 +128,11 @@ export default function ChatRoom({ me, detail, initial }: { me: string; detail: 
 
         {outOfFree ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-rose-50/70 p-4">
-            <p className="text-sm font-medium text-plum-800">You&apos;ve used your {FREE.messagesPerMatch} free messages in this chat.</p>
+            <p className="text-sm font-medium text-plum-800">
+              {FREE.messagesPerMatch > 0
+                ? `You've used your ${FREE.messagesPerMatch} free messages in this chat.`
+                : "Chat is for paid members. Go Premium (eSewa or Khalti) or unlock this chat with coins."}
+            </p>
             <div className="flex gap-2">
               <button type="button" onClick={unlock} disabled={pending} className="rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-plum-900 ring-1 ring-plum-900/10 disabled:opacity-60">
                 Unlock · {COIN_COST.unlockChat} coins

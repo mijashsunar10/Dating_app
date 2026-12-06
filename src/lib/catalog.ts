@@ -1,6 +1,6 @@
 // Prices and limits. The same numbers are enforced in db/schema.sql: change both together.
 
-export const FREE = { swipesPerDay: 25, visibleProfiles: 10, messagesPerMatch: 3 } as const;
+export const FREE = { swipesPerDay: 5, visibleProfiles: 5, messagesPerMatch: 0 } as const;
 export const COIN_COST = { superLike: 5, boost: 30, unlockChat: 20 } as const;
 export const MAX_PHOTOS = 6;
 

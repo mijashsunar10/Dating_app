@@ -2,7 +2,7 @@
 -- Only the Next.js server talks to this database. Every function that costs money
 -- or has a limit takes the signed-in user's id (me) from the server session.
 -- Numbers must match src/lib/catalog.ts:
---   Free: 25 swipes a day, 10 visible profiles, 3 messages per match.
+--   Free: 5 swipes a day, 5 visible profiles, no messages (chat needs Premium or a coin unlock).
 --   Coins: Super Like 5, Boost 30 (30 minutes), unlock a chat 20.
 
 
@@ -293,17 +293,17 @@ begin
     from candidates c where c.photos is not null
     order by rn limit 60
   )
-  -- Free users get the first 10 in full; the rest come back empty and show blurred.
+  -- Free users get the first 5 in full; the rest come back empty and show blurred.
   select
-    case when r.rn > 10 and not premium then null else r.id end,
-    case when r.rn > 10 and not premium then null else r.display_name end,
-    case when r.rn > 10 and not premium then null else r.age end,
-    case when r.rn > 10 and not premium then null else r.city end,
-    case when r.rn > 10 and not premium then null else r.bio end,
-    case when r.rn > 10 and not premium then null else r.photos end,
-    case when r.rn > 10 and not premium then false else r.verified end,
-    case when r.rn > 10 and not premium then false else r.boosted end,
-    r.rn > 10 and not premium
+    case when r.rn > 5 and not premium then null else r.id end,
+    case when r.rn > 5 and not premium then null else r.display_name end,
+    case when r.rn > 5 and not premium then null else r.age end,
+    case when r.rn > 5 and not premium then null else r.city end,
+    case when r.rn > 5 and not premium then null else r.bio end,
+    case when r.rn > 5 and not premium then null else r.photos end,
+    case when r.rn > 5 and not premium then false else r.verified end,
+    case when r.rn > 5 and not premium then false else r.boosted end,
+    r.rn > 5 and not premium
   from ranked r order by r.rn;
 end;
 $$;
@@ -317,7 +317,7 @@ begin
   if not exists (select 1 from profiles where id = p_target and not banned) or is_blocked(me, p_target) then raise exception 'not_found'; end if;
 
   perform pg_advisory_xact_lock(hashtext('swipe:' || me::text));
-  if not is_premium(me) and (select count(*) from swipes where swiper_id = me and created_at >= today_np()) >= 25 then
+  if not is_premium(me) and (select count(*) from swipes where swiper_id = me and created_at >= today_np()) >= 5 then
     raise exception 'daily_swipe_limit';
   end if;
   if p_kind = 'super' then perform spend_coins(me, 5, 'super_like', p_target::text); end if;
@@ -389,7 +389,7 @@ begin
   perform pg_advisory_xact_lock(hashtext('msg:' || me::text || m.id::text));
   if not is_premium(me)
      and not exists (select 1 from chat_unlocks where match_id = m.id and user_id = me)
-     and (select count(*) from messages where match_id = m.id and sender_id = me) >= 3 then
+     and (select count(*) from messages where match_id = m.id and sender_id = me) >= 0 then
     raise exception 'free_message_limit';
   end if;
 

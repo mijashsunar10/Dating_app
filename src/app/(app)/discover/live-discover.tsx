@@ -207,7 +207,7 @@ export default function LiveDiscover({
           )}
         </div>
 
-        {/* Browse list: free users see the first 10, the rest are blurred */}
+        {/* Browse list: free users see the first 5, the rest are blurred */}
         {(queue.length > 1 || lockedCount > 0) && (
           <div className="mt-14">
             <h2 className="font-display text-2xl font-semibold text-plum-900">Up next</h2>

@@ -15,7 +15,7 @@ const perks = [
   ["Unlimited swipes", `Free: ${FREE.swipesPerDay} a day`],
   ["See everyone near you", `Free: ${FREE.visibleProfiles} at a time`],
   ["See who likes you", "Free: only the count"],
-  ["Unlimited messages", `Free: ${FREE.messagesPerMatch} per match`],
+  ["Chat with your matches", "Free: no chat"],
   ["Message before matching", "Skip the wait"],
   ["Filters, rewind and incognito", "Age, city, undo a pass, hide your profile"],
 ];

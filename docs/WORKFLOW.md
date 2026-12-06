@@ -14,14 +14,14 @@ Update the **Status** column as phases finish.
 
 **Our approach:** Tinder-style swiping, Milyo-style verification and privacy, and a Badoo-style mix of plans and coins, paid with **Khalti and eSewa**.
 
-## 2. Free vs paid (draft, to be confirmed)
+## 2. Free vs paid (decided 2026-12-06)
 
 | Feature | Free | Premium (about Rs 499/month, Rs 1,199 for 3 months) |
 |---|---|---|
-| Browse and swipe | 25 profiles a day | Unlimited |
-| Profile list | First 10 profiles, the rest blurred | Full list and all filters (caste, language, city, age) |
+| Browse and swipe | 5 profiles a day (login needed first) | Unlimited |
+| Profile list | First 5 profiles, the rest blurred | Full list and all filters (caste, language, city, age) |
 | Who liked you | Shown blurred, as a count only | Full list |
-| Chat | Only after a match, and only the first 3 messages per match | Unlimited, and can message before matching |
+| Chat | No chat (unlock one chat with coins, or go Premium) | Unlimited, and can message before matching |
 | Rewind, incognito | No | Yes |
 
 **Coins** (anyone can buy): Super Like, Boost (top of the list for 30 minutes), unlocking one chat.
@@ -42,7 +42,7 @@ All limits are enforced on the **server**, never only in the UI.
 3. Selfie check to get the blue tick.
 4. Discover: swipe, using the free daily limit.
 5. Match: both people like each other.
-6. Chat: the first 3 messages are free, then a "Go Premium" prompt.
+6. Chat: paid only. Free users see a "Go Premium" prompt (or unlock one chat with coins).
 7. Pay with Khalti or eSewa; the server checks the payment and turns Premium on.
 8. Safety: report, block and share a date plan with a friend.
 9. Admin panel: review reports and verifications, and see payments.
@@ -65,7 +65,7 @@ All limits are enforced on the **server**, never only in the UI.
 ## 6. Open decisions
 
 - ~~Supabase, or our own server?~~ Our own PostgreSQL (decided 2026-11-29).
-- Are Rs 499/month and 3 free messages per match right, or should chat be fully paid after a match?
+- ~~Free messages per match?~~ Chat is fully paid; free users get 5 profiles a day (decided 2026-12-06).
 
 ## 7. Setup
 
