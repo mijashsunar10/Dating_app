@@ -42,7 +42,7 @@ export default function Home() {
           </p>
 
           <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
-            <Link href="/discover" className="group inline-flex items-center gap-2 rounded-full bg-love px-8 py-4 text-base font-semibold text-white shadow-xl shadow-rose-500/30 transition hover:-translate-y-0.5 hover:shadow-2xl hover:shadow-rose-500/40">
+            <Link href="/explore" className="group inline-flex items-center gap-2 rounded-full bg-love px-8 py-4 text-base font-semibold text-white shadow-xl shadow-rose-500/30 transition hover:-translate-y-0.5 hover:shadow-2xl hover:shadow-rose-500/40">
               Start matching — it&apos;s free
               <span className="transition group-hover:translate-x-1">→</span>
             </Link>
