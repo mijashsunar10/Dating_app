@@ -32,6 +32,13 @@ create table if not exists password_resets (
 );
 create index if not exists password_resets_user_idx on password_resets (user_id, created_at);
 
+-- Rate limits for login, sign-up and password reset (keys look like 'login:email:x' or 'signup:ip:1.2.3.4').
+create table if not exists rate_hits (
+  key text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists rate_hits_key_idx on rate_hits (key, created_at);
+
 create table if not exists profiles (
   id uuid primary key references users (id) on delete cascade,
   display_name text not null default '' check (char_length(display_name) <= 40),

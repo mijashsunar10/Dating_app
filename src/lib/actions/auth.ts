@@ -5,6 +5,7 @@ import { dbConfigured, query, queryOne } from "@/lib/db";
 import { randomBytes } from "node:crypto";
 import { rm } from "node:fs/promises";
 import { uploadPath } from "@/lib/uploads";
+import { clientIp, isLimited, recordHit, tooMany } from "@/lib/rate-limit";
 import { endSession, getCurrentUser, hashPassword, safeNext, startSession, tokenHash, verifyPassword } from "@/lib/auth";
 import { sendMail } from "@/lib/mailer";
 import { siteOrigin } from "@/lib/site";
@@ -31,6 +32,8 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   if (password.length < 8 || password.length > 200) return { error: "Password must be at least 8 characters.", fields };
   if (!adult) return { error: "You must be 18 or older to join Amora.", fields };
   if (!dbConfigured) return { error: notConfigured, fields };
+  const ipKey = `signup:ip:${await clientIp()}`;
+  if (await isLimited(ipKey, 5, 60)) return { error: "Too many new accounts from this network. Please try again later.", fields };
 
   const existing = await queryOne("select 1 from users where email = $1", [email]);
   if (existing) return { error: "An account with this email already exists. Try logging in.", fields };
@@ -42,6 +45,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
     [email, passwordHash, name],
   );
   if (!user) return { error: "Couldn't create your account. Please try again.", fields };
+  await recordHit(ipKey);
   await startSession(user.id);
   redirect(next);
 }
@@ -54,9 +58,15 @@ export async function logIn(_prev: AuthState, formData: FormData): Promise<AuthS
 
   if (!emailPattern.test(email) || !password) return { error: "Enter your email and password.", fields };
   if (!dbConfigured) return { error: notConfigured, fields };
+  const emailKey = `login:email:${email}`;
+  const ipKey = `login:ip:${await clientIp()}`;
+  if ((await isLimited(emailKey, 10, 15)) || (await isLimited(ipKey, 30, 15))) return { error: tooMany, fields };
 
   const user = await queryOne<{ id: string; password_hash: string }>("select id, password_hash from users where email = $1", [email]);
-  if (!user || !(await verifyPassword(password, user.password_hash))) return { error: "Wrong email or password.", fields };
+  if (!user || !(await verifyPassword(password, user.password_hash))) {
+    await recordHit(emailKey, ipKey);
+    return { error: "Wrong email or password.", fields };
+  }
   await query("delete from sessions where user_id = $1 and expires_at < now()", [user.id]);
   await startSession(user.id);
   redirect(next);
@@ -70,6 +80,10 @@ export async function requestPasswordReset(_prev: AuthState, formData: FormData)
   const fields = { email };
   if (!emailPattern.test(email) || email.length > 200) return { error: "Enter a valid email address.", fields };
   if (!dbConfigured) return { error: notConfigured, fields };
+
+  const ipKey = `reset:ip:${await clientIp()}`;
+  if (await isLimited(ipKey, 5, 60)) return { error: "Too many requests. Please try again in an hour.", fields };
+  await recordHit(ipKey);
 
   const done = { message: `If an account uses ${email}, we've sent it a link to choose a new password. The link works for 1 hour.` };
   const user = await queryOne<{ id: string }>("select id from users where email = $1", [email]);
@@ -138,7 +152,12 @@ export async function deleteAccount(_prev: AuthState, formData: FormData): Promi
   if (formData.get("confirm") !== "DELETE") return { error: "Type DELETE to confirm." };
 
   const row = await queryOne<{ password_hash: string }>("select password_hash from users where id = $1", [user.id]);
-  if (!row || !(await verifyPassword(password, row.password_hash))) return { error: "Wrong password." };
+  const key = `delete:user:${user.id}`;
+  if (await isLimited(key, 5, 15)) return { error: tooMany };
+  if (!row || !(await verifyPassword(password, row.password_hash))) {
+    await recordHit(key);
+    return { error: "Wrong password." };
+  }
 
   await query("delete from users where id = $1", [user.id]);
   for (const bucket of ["photos", "selfies"] as const) {
